@@ -26,18 +26,19 @@ function onWindowResize() {
 
 var camera = new THREE.PerspectiveCamera( 20, window.innerWidth / window.innerHeight, 1, 500 );
 
-camera.position.set(0, 10, 14);
+// Position camera to look at the dividing line
+camera.position.set(0, 12, 16);
 
 var scene = new THREE.Scene();
 var city = new THREE.Object3D();
 var smoke = new THREE.Object3D();
 var town = new THREE.Object3D();
 
-// Rotate city 45 degrees on Y axis at start
-city.rotation.y = Math.PI / 4; // 45 degrees in radians
+// Rotate city to show the dividing line prominently
+city.rotation.y = 0; // Face forward to see the line clearly
 
 var createCarPos = true;
-var uSpeed = 0.001;
+var uSpeed = 0.0005;
 
 //----------------------------------------------------------------- FOG background
 
@@ -211,6 +212,26 @@ function init() {
     //pelement.material.emissive.setHex(0xFFFFFF + Math.random() * 100000);
 
     city.add(pelement);
+    
+    //----------------------------------------------------------------- GLOWING DIVIDER LINE
+    
+    // Create glowing line down the middle of the city (X=0)
+    var lineGeometry = new THREE.BoxGeometry(0.1, 10, 60);
+    var lineMaterial = new THREE.MeshBasicMaterial({
+        color: 0x00ffff,
+        transparent: true,
+        opacity: 0.8,
+        emissive: 0x00ffff,
+        emissiveIntensity: 2
+    });
+    var dividingLine = new THREE.Mesh(lineGeometry, lineMaterial);
+    dividingLine.position.set(0, 5, 0);
+    city.add(dividingLine);
+    
+    // Add glow effect with point light
+    var lineLight = new THREE.PointLight(0x00ffff, 3, 10);
+    lineLight.position.set(0, 5, 0);
+    city.add(lineLight);
 };
 
 //----------------------------------------------------------------- MOUSE function
