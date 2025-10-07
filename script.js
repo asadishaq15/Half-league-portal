@@ -27,7 +27,7 @@ function onWindowResize() {
 var camera = new THREE.PerspectiveCamera( 20, window.innerWidth / window.innerHeight, 1, 500 );
 
 // Bird's eye view - high up looking down
-camera.position.set(0, 20, 10);
+camera.position.set(0, 14, 10);
 
 var scene = new THREE.Scene();
 var city = new THREE.Object3D();
@@ -173,7 +173,7 @@ function init() {
         
         //floor.scale.x = floor.scale.z = 1+mathRandom(0.33);
         floor.scale.y = 0.05;//+mathRandom(0.5);
-        cube.scale.y = 1.0+Math.abs(mathRandom(20)); // Some taller standout buildings (was 15)
+        cube.scale.y = 5+Math.abs(mathRandom(10)); // More tall buildings (range 1.5-26.5)
         //gsap.to(cube.scale, 1, {y:cube.rotationValue, repeat:-1, yoyo:true, delay:i*0.005, ease:"power1.inOut"});
         /*cube.setScale = 0.1+Math.abs(mathRandom());
         
@@ -403,7 +403,7 @@ var animate = function() {
             object.billboardTexture.needsUpdate = true;
             
             // Smooth pulsing brightness - more reflective
-            object.billboardMaterial.opacity = 0.9 + Math.sin(billboardTime * 2) * 0.1; // Brighter (was 0.7)
+            object.billboardMaterial.opacity = 0.9 + Math.sin(billboardTime * 2) * 0.7; // Brighter (was 0.7)
             }
         
             //object.scale.y = Math.sin(time*50) * object.rotationValue;
