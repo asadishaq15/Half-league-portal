@@ -26,29 +26,33 @@ function onWindowResize() {
 
 var camera = new THREE.PerspectiveCamera( 20, window.innerWidth / window.innerHeight, 1, 500 );
 
-// Position camera to look at the dividing line
-camera.position.set(0, 12, 16);
+// Bird's eye view - high up looking down
+camera.position.set(0, 20, 10);
 
 var scene = new THREE.Scene();
 var city = new THREE.Object3D();
 var smoke = new THREE.Object3D();
 var town = new THREE.Object3D();
 
-// Rotate city to show the dividing line prominently
-city.rotation.y = 0; // Face forward to see the line clearly
+// Rotate city for dynamic angle
+city.rotation.y = Math.PI / 8; // 45 degrees for interesting perspective
 
 var createCarPos = true;
-var uSpeed = 0.0005;
+var uSpeed = 0.00025; // Half speed (was 0.0005)
 
 //----------------------------------------------------------------- FOG background
 
-// Electro blue fog - darker
-var setcolor = 0x003d99; // Darker electric blue
+// Blue fog
+var setcolor = 0x001a4d; // Dark blue fog
+//var setcolor = 0x330000; // Dark red fog
+//var setcolor = 0x000000; // Black
+//var setcolor = 0x000d26; // Much darker blue
+//var setcolor = 0x003d99; // Darker electric blue
 //var setcolor = 0x0066ff; // Original electric blue
 //var setcolor = 0x002d6e; // Even darker blue
 
 scene.background = new THREE.Color(setcolor);
-scene.fog = new THREE.Fog(setcolor, 10, 16);
+scene.fog = new THREE.Fog(setcolor, 8, 18); // Less thick
 //scene.fog = new THREE.FogExp2(setcolor, 0.05);
 //----------------------------------------------------------------- RANDOM Function
 function mathRandom(num = 8) {
@@ -60,10 +64,10 @@ var setTintNum = true;
 function setTintColor() {
     if (setTintNum) {
         setTintNum = false;
-        var setColor = 0x000000;
+        var setColor = 0x000000; // Black buildings
     } else {
         setTintNum = true;
-        var setColor = 0x000000;
+        var setColor = 0x000000; // Black buildings
     };
     //setColor = 0x222222;
     return setColor;
@@ -73,7 +77,7 @@ function setTintColor() {
 
 function init() {
     var segments = 2;
-    for (var i = 1; i<100; i++) {
+    for (var i = 1; i<200; i++) { // Optimized for performance (was 350)
         var geometry = new THREE.BoxGeometry(1,1,1,segments,segments,segments);
         var material = new THREE.MeshStandardMaterial({
             color:setTintColor(),
@@ -125,13 +129,16 @@ function init() {
         // Create texture from canvas
         var texture = new THREE.CanvasTexture(canvas);
         
-        var billboardMaterial = new THREE.MeshBasicMaterial({
+        var billboardMaterial = new THREE.MeshStandardMaterial({
             map: texture,
             transparent: true,
-            opacity: 0.9,
+            opacity: 1.0,
             side: THREE.FrontSide,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false
+            emissive: 0xffffff, // Glowing effect
+            emissiveMap: texture,
+            emissiveIntensity: 2.0,
+            metalness: 0,
+            roughness: 1
         });
         var billboard = new THREE.Mesh(billboardGeometry, billboardMaterial);
         
@@ -166,7 +173,7 @@ function init() {
         
         //floor.scale.x = floor.scale.z = 1+mathRandom(0.33);
         floor.scale.y = 0.05;//+mathRandom(0.5);
-        cube.scale.y = 0.3+Math.abs(mathRandom(12)); // Taller buildings (was 0.1+mathRandom(8))
+        cube.scale.y = 1.0+Math.abs(mathRandom(20)); // Some taller standout buildings (was 15)
         //gsap.to(cube.scale, 1, {y:cube.rotationValue, repeat:-1, yoyo:true, delay:i*0.005, ease:"power1.inOut"});
         /*cube.setScale = 0.1+Math.abs(mathRandom());
         
@@ -176,8 +183,8 @@ function init() {
         var cubeWidth = 0.9;
         cube.scale.x = cube.scale.z = cubeWidth+mathRandom(1-cubeWidth);
         //cube.position.y = cube.scale.y / 2;
-        cube.position.x = Math.round(mathRandom());
-        cube.position.z = Math.round(mathRandom());
+        cube.position.x = Math.round(mathRandom(12)); // Wider spread (was 8 default)
+        cube.position.z = Math.round(mathRandom(12)); // Wider spread (was 8 default)
         
         floor.position.set(cube.position.x, 0/*floor.scale.y / 2*/, cube.position.z)
         
@@ -190,7 +197,7 @@ function init() {
     var gparticular = new THREE.CircleGeometry(0.01, 3);
     var aparticular = 5;
     
-    for (var h = 1; h<300; h++) {
+    for (var h = 1; h<150; h++) { // Optimized for performance (was 300)
         var particular = new THREE.Mesh(gparticular, gmaterial);
         particular.position.set(mathRandom(aparticular), mathRandom(aparticular),mathRandom(aparticular));
         particular.rotation.set(mathRandom(),mathRandom(),mathRandom());
@@ -216,21 +223,21 @@ function init() {
     //----------------------------------------------------------------- GLOWING DIVIDER LINE
     
     // Create glowing line down the middle of the city (X=0)
-    var lineGeometry = new THREE.BoxGeometry(0.1, 10, 60);
+    var lineGeometry = new THREE.BoxGeometry(0.1, 20, 80); // Taller and longer to match denser city
     var lineMaterial = new THREE.MeshBasicMaterial({
         color: 0x00ffff,
         transparent: true,
-        opacity: 0.8,
+        opacity: 0.3, // Less opaque (was 0.8)
         emissive: 0x00ffff,
         emissiveIntensity: 2
     });
     var dividingLine = new THREE.Mesh(lineGeometry, lineMaterial);
-    dividingLine.position.set(0, 5, 0);
+    dividingLine.position.set(0, 10, 0); // Raised to center of taller line
     city.add(dividingLine);
     
     // Add glow effect with point light
-    var lineLight = new THREE.PointLight(0x00ffff, 3, 10);
-    lineLight.position.set(0, 5, 0);
+    var lineLight = new THREE.PointLight(0x00ffff, 3, 15);
+    lineLight.position.set(0, 10, 0);
     city.add(lineLight);
 };
 
@@ -274,7 +281,7 @@ lightFront.rotation.x = 45 * Math.PI / 180;
 lightFront.rotation.z = -45 * Math.PI / 180;
 lightFront.position.set(5, 5, 5);
 lightFront.castShadow = true;
-lightFront.shadow.mapSize.width = 6000;
+lightFront.shadow.mapSize.width = 2048; // Optimized for performance (was 6000)
 lightFront.shadow.mapSize.height = lightFront.shadow.mapSize.width;
 lightFront.penumbra = 0.1;
 lightBack.position.set(0,6,0);
@@ -314,14 +321,14 @@ var createCars = function(cScale = 2, cPos = 20, cColor = 0xFFFF00) {
         cElem.position.x = -cPos;
         cElem.position.z = (mathRandom(cAmp));
 
-        gsap.to(cElem.position, {x:cPos, duration:3, repeat:-1, yoyo:true, delay:mathRandom(3)});
+        gsap.to(cElem.position, {x:cPos, duration:6, repeat:-1, yoyo:true, delay:mathRandom(3)}); // Half speed (was 3)
     } else {
         createCarPos = true;
         cElem.position.x = (mathRandom(cAmp));
         cElem.position.z = -cPos;
         cElem.rotation.y = 90 * Math.PI / 180;
     
-        gsap.to(cElem.position, {z:cPos, duration:5, repeat:-1, yoyo:true, delay:mathRandom(3), ease:"power1.inOut"});
+        gsap.to(cElem.position, {z:cPos, duration:10, repeat:-1, yoyo:true, delay:mathRandom(3), ease:"power1.inOut"}); // Half speed (was 5)
     };
     cElem.receiveShadow = true;
     cElem.castShadow = true;
@@ -330,7 +337,7 @@ var createCars = function(cScale = 2, cPos = 20, cColor = 0xFFFF00) {
 };
 
 var generateLines = function() {
-    for (var i = 0; i<60; i++) {
+    for (var i = 0; i<30; i++) { // Optimized for performance (was 60)
         createCars(0.1, 20);
     };
 };
@@ -344,9 +351,11 @@ var cameraSet = function() {
 
 //----------------------------------------------------------------- ANIMATE
 
+var frameCount = 0; // For optimizing billboard updates
 var animate = function() {
     var time = Date.now() * 0.00005;
     requestAnimationFrame(animate);
+    frameCount++;
     
     city.rotation.y -= ((mouse.x * 8) - camera.rotation.y) * uSpeed;
     city.rotation.x -= (-(mouse.y * 2) - camera.rotation.x) * uSpeed;
@@ -358,12 +367,14 @@ var animate = function() {
     //console.log(city.rotation.x);
     //camera.position.y -= (-(mouse.y * 20) - camera.rotation.y) * uSpeed;;
     
-    for ( let i = 0, l = town.children.length; i < l; i ++ ) {
-        var object = town.children[ i ];
-        
-        // Animate billboard face - gradient rotation and pulsing
-        if (object.billboardMaterial && object.billboardCtx) {
-            var billboardTime = (Date.now() * 0.0003 + object.edgeAnimOffset);
+    // Only update billboards every 3 frames for performance (20fps instead of 60fps)
+    if (frameCount % 3 === 0) {
+        for ( let i = 0, l = town.children.length; i < l; i ++ ) {
+            var object = town.children[ i ];
+            
+            // Animate billboard face - gradient rotation and pulsing
+            if (object.billboardMaterial && object.billboardCtx) {
+                var billboardTime = (Date.now() * 0.00015 + object.edgeAnimOffset); // Half speed (was 0.0003)
             
             // Redraw gradient with animated colors
             var ctx = object.billboardCtx;
@@ -391,17 +402,18 @@ var animate = function() {
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             object.billboardTexture.needsUpdate = true;
             
-            // Smooth pulsing brightness
-            object.billboardMaterial.opacity = 0.7 + Math.sin(billboardTime * 2) * 0.2 + Math.sin(billboardTime * 5) * 0.1;
-        }
+            // Smooth pulsing brightness - more reflective
+            object.billboardMaterial.opacity = 0.9 + Math.sin(billboardTime * 2) * 0.1; // Brighter (was 0.7)
+            }
         
-        //object.scale.y = Math.sin(time*50) * object.rotationValue;
-        //object.rotation.y = (Math.sin((time/object.rotationValue) * Math.PI / 180) * 180);
-        //object.rotation.z = (Math.cos((time/object.rotationValue) * Math.PI / 180) * 180);
-    }
+            //object.scale.y = Math.sin(time*50) * object.rotationValue;
+            //object.rotation.y = (Math.sin((time/object.rotationValue) * Math.PI / 180) * 180);
+            //object.rotation.z = (Math.cos((time/object.rotationValue) * Math.PI / 180) * 180);
+        }
+    } // End billboard update optimization
     
-    smoke.rotation.y += 0.01;
-    smoke.rotation.x += 0.01;
+    smoke.rotation.y += 0.005; // Half speed (was 0.01)
+    smoke.rotation.x += 0.005; // Half speed (was 0.01)
     
     camera.lookAt(city.position);
     renderer.render( scene, camera );  
