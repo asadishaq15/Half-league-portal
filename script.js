@@ -1,6 +1,10 @@
 // Compatibility: TweenMax is now GSAP
 const TweenMax = gsap;
 
+//----------------------------------------------------------------- DEVICE DETECTION
+var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+console.log('isMobile:', isMobile);
+
 // Three JS Template
 //----------------------------------------------------------------- BASIC parameters
 var renderer = new THREE.WebGLRenderer({antialias:true});
@@ -27,7 +31,7 @@ function onWindowResize() {
 var camera = new THREE.PerspectiveCamera( 20, window.innerWidth / window.innerHeight, 1, 500 );
 
 // Bird's eye view - high up looking down
-camera.position.set(0, 14, 10);
+camera.position.set(0, 18, 10);
 
 var scene = new THREE.Scene();
 var city = new THREE.Object3D();
@@ -173,7 +177,7 @@ function init() {
         
         //floor.scale.x = floor.scale.z = 1+mathRandom(0.33);
         floor.scale.y = 0.05;//+mathRandom(0.5);
-        cube.scale.y = 5+Math.abs(mathRandom(10)); // More tall buildings (range 1.5-26.5)
+        cube.scale.y = 1.0+Math.abs(mathRandom(20)); // Some taller standout buildings (was 15)
         //gsap.to(cube.scale, 1, {y:cube.rotationValue, repeat:-1, yoyo:true, delay:i*0.005, ease:"power1.inOut"});
         /*cube.setScale = 0.1+Math.abs(mathRandom());
         
@@ -265,9 +269,17 @@ function onDocumentTouchMove( event ) {
         mouse.y = event.touches[ 0 ].pageY - window.innerHeight / 2;
     }
 }
-window.addEventListener('mousemove', onMouseMove, false);
-window.addEventListener('touchstart', onDocumentTouchStart, false );
-window.addEventListener('touchmove', onDocumentTouchMove, false );
+
+// Only enable mouse movement on desktop (not mobile)
+if (!isMobile) {
+    window.addEventListener('mousemove', onMouseMove, false);
+}
+
+// Never enable touch events on mobile - they cause fast spinning
+if (!isMobile) {
+    window.addEventListener('touchstart', onDocumentTouchStart, false );
+    window.addEventListener('touchmove', onDocumentTouchMove, false );
+}
 
 //----------------------------------------------------------------- Lights
 var ambientLight = new THREE.AmbientLight(0xFFFFFF, 4);
@@ -403,7 +415,7 @@ var animate = function() {
             object.billboardTexture.needsUpdate = true;
             
             // Smooth pulsing brightness - more reflective
-            object.billboardMaterial.opacity = 0.9 + Math.sin(billboardTime * 2) * 0.7; // Brighter (was 0.7)
+            object.billboardMaterial.opacity = 0.9 + Math.sin(billboardTime * 2) * 0.1; // Brighter (was 0.7)
             }
         
             //object.scale.y = Math.sin(time*50) * object.rotationValue;
