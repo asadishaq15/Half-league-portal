@@ -1,6 +1,27 @@
 // Compatibility: TweenMax is now GSAP
 const TweenMax = gsap;
 
+//----------------------------------------------------------------- BLACK AND WHITE FILTER
+var isBlackAndWhite = false; // Toggle flag for black and white filter
+
+function toggleBlackAndWhite() {
+    isBlackAndWhite = !isBlackAndWhite;
+    if (isBlackAndWhite) {
+        renderer.domElement.style.filter = 'grayscale(100%)';
+        console.log('Black and white filter: ON');
+    } else {
+        renderer.domElement.style.filter = 'grayscale(0%)';
+        console.log('Black and white filter: OFF');
+    }
+}
+
+// Keyboard shortcut: Press 'B' to toggle black and white filter
+window.addEventListener('keydown', function(event) {
+    if (event.key === 'b' || event.key === 'B') {
+        toggleBlackAndWhite();
+    }
+});
+
 //----------------------------------------------------------------- DEVICE DETECTION
 var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 console.log('isMobile:', isMobile);
@@ -20,6 +41,12 @@ if (window.innerWidth > 800) {
 //---
 
 document.body.appendChild( renderer.domElement );
+
+// Apply initial black and white filter if flag is set to true
+if (isBlackAndWhite) {
+    renderer.domElement.style.filter = 'grayscale(100%)';
+    console.log('Black and white filter: ON (initial)');
+}
 
 window.addEventListener('resize', onWindowResize, false);
 function onWindowResize() {
@@ -298,7 +325,7 @@ lightFront.shadow.mapSize.height = lightFront.shadow.mapSize.width;
 lightFront.penumbra = 0.1;
 lightBack.position.set(0,6,0);
 
-smoke.position.y = 2;
+smoke.position.y = 10;
 
 scene.add(ambientLight);
 city.add(lightFront);
@@ -344,7 +371,7 @@ var createCars = function(cScale = 2, cPos = 20, cColor = 0xFFFF00) {
     };
     cElem.receiveShadow = true;
     cElem.castShadow = true;
-    cElem.position.y = Math.abs(mathRandom(5));
+    cElem.position.y = Math.abs(mathRandom(10));
     city.add(cElem);
 };
 
