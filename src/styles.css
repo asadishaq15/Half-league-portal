@@ -475,6 +475,102 @@ canvas {
   .panel.bottom-right {
     margin: 15px;
   }
+  
+  /* Move game panel to top-right on mobile to avoid overlap */
+  .game-ui {
+    top: 15px;
+    right: 15px;
+    transform: none;
+    max-width: calc(100vw - 30px);
+  }
+  
+  .game-panel {
+    min-width: unset;
+    width: auto;
+    max-width: 100%;
+    padding: 15px;
+  }
+  
+  .game-panel h3 {
+    font-size: 12px;
+  }
+  
+  .turn-info, .score-info {
+    font-size: 10px;
+  }
+  
+  .game-buttons button {
+    font-size: 9px;
+    padding: 8px 12px;
+  }
+  
+  .game-over h2 {
+    font-size: 14px;
+  }
+}
+
+/* Extra small screens / Portrait mode */
+@media (max-width: 480px) {
+  .game-ui {
+    top: 10px;
+    right: 10px;
+  }
+  
+  .game-panel {
+    padding: 12px;
+  }
+  
+  .game-panel h3 {
+    font-size: 11px;
+    margin-bottom: 10px;
+  }
+  
+  .turn-info, .score-info {
+    font-size: 9px;
+    margin-bottom: 10px;
+  }
+  
+  .game-buttons {
+    gap: 8px;
+  }
+  
+  .game-buttons button {
+    font-size: 8px;
+    padding: 6px 10px;
+  }
+}
+
+/* Landscape mobile - keep panel compact but in top-right */
+@media (max-height: 500px) and (orientation: landscape) {
+  .game-ui {
+    top: 10px;
+    right: 10px;
+    transform: none;
+  }
+  
+  .game-panel {
+    padding: 10px 12px;
+    min-width: unset;
+  }
+  
+  .game-panel h3 {
+    font-size: 10px;
+    margin-bottom: 8px;
+  }
+  
+  .turn-info, .score-info {
+    font-size: 9px;
+    margin-bottom: 8px;
+  }
+  
+  .game-buttons {
+    gap: 6px;
+  }
+  
+  .game-buttons button {
+    font-size: 8px;
+    padding: 6px 10px;
+  }
 }
 
 .loading {
@@ -506,6 +602,7 @@ canvas {
   backdrop-filter: blur(10px);
   pointer-events: all;
   min-width: 250px;
+  max-width: 90vw;
 }
 
 .game-panel h3 {
