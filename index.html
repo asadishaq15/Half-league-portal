@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Half League</title>
+    <meta name="description" content="You're seeing less than half of the story">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Half League">
+    <meta property="og:description" content="You're seeing less than half of the story">
+    
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:title" content="Half League">
+    <meta property="twitter:description" content="You're seeing less than half of the story">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts - Rajdhani with preload for faster loading -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap" as="style">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Override styles to prevent Bootstrap/Tailwind conflicts - Apply immediately -->
+    <style>
+        /* Hide content until fonts are loaded to prevent flash */
+        .header {
+            opacity: 1 !important;
+        }
+        
+        .header h1,
+        .header h1 strong,
+        h1.display-1,
+        .container-fluid h1 {
+            font-family: 'Rajdhani', sans-serif !important;
+            font-size: 6rem !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.15em !important;
+            margin-bottom: 1rem !important;
+            line-height: 1.2 !important;
+            text-shadow: 0 0 30px rgba(77, 77, 255, 0.8), 0 0 60px rgba(77, 77, 255, 0.4) !important;
+            text-transform: uppercase !important;
+        }
+        
+        .header p.small {
+            font-size: 1.2rem !important;
+            margin-top: 0.5rem !important;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1,
+            .header h1 strong {
+                font-size: 3.5rem !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="container-fluid fixed-top header disable-selection">
+        <div class="row">
+            <div class="col"></div>
+            <div class="col-md-6">
+                <div class="row">
+                    <div class="col">
+                        <h1><strong>HALF LEAGUE</strong></h1>
+                        <p class="small">You're seeing less than half of the story</p>
+                        
+                        <!-- Buttons -->
+                        <div class="mt-4">
+                            <a href="https://www.amazon.com/dp/B0FV5K87DS" target="_blank" rel="noopener noreferrer">
+                                <button type="button" class="text-gray-800 bg-gradient-to-r from-gray-300 via-gray-100 to-white hover:bg-gradient-to-bl focus:ring-4 focus:outline-none focus:ring-gray-300 font-medium rounded-lg text-sm px-6 py-3 text-center me-2 mb-2">
+                                    Amazon
+                                </button>
+                            </a>
+                            <button type="button" class="text-gray-800 bg-gradient-to-r from-gray-300 via-gray-100 to-white hover:bg-gradient-to-bl focus:ring-4 focus:outline-none focus:ring-gray-300 font-medium rounded-lg text-sm px-6 py-3 text-center me-2 mb-2" style="display: none;">
+                                Spotify
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col"></div>
+    </div>
+    </div>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- GSAP / TweenMax for animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <!-- Custom JavaScript -->
+    <script src="script.js"></script>
+
+</body>
+</html>
