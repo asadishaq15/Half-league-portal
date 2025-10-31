@@ -57,7 +57,7 @@ canvas {
   width: 100vw;
   height: 100vh;
   pointer-events: none;
-  z-index: 10;
+  z-index: 10000 !important;
   font-family: 'Rajdhani', sans-serif;
 }
 
@@ -181,11 +181,12 @@ canvas {
 /* Amazon button */
 .amazon-button {
   display: inline-block;
-  padding: 10px 20px;
+  padding: 12px 24px;
   font-family: 'Akira Expanded', 'Orbitron', sans-serif;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 2px;
+  text-transform: uppercase;
   color: #000000;
   background: #ff4444;
   border: 2px solid #ff4444;
@@ -203,8 +204,8 @@ canvas {
   background: transparent;
   color: #ff4444;
   box-shadow: 
-    0 0 20px rgba(255, 68, 68, 0.8),
-    inset 0 0 15px rgba(255, 68, 68, 0.3);
+    0 0 25px rgba(255, 68, 68, 0.9),
+    inset 0 0 20px rgba(255, 68, 68, 0.4);
   transform: translateY(-2px);
 }
 
@@ -433,7 +434,7 @@ canvas {
   pointer-events: none !important;
   animation: scanline-move 10s linear;
   mix-blend-mode: overlay;
-  z-index: 9999 !important;
+  z-index: 9998 !important;
 }
 
 /* Additional vintage vignette overlay */
@@ -486,5 +487,145 @@ canvas {
   font-size: 14px;
   letter-spacing: 2px;
   text-shadow: 0 0 10px rgba(255, 68, 68, 0.4);
+}
+
+/* Game UI Panel */
+.game-ui {
+  position: fixed;
+  top: 50%;
+  right: 30px;
+  transform: translateY(-50%);
+  z-index: 10001 !important;
+  pointer-events: none;
+}
+
+.game-panel {
+  background: rgba(10, 10, 15, 0.85);
+  border: 2px solid rgba(255, 68, 68, 0.4);
+  padding: 20px;
+  backdrop-filter: blur(10px);
+  pointer-events: all;
+  min-width: 250px;
+}
+
+.game-panel h3 {
+  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-size: 14px;
+  letter-spacing: 2px;
+  color: #ff4444;
+  margin: 0 0 15px 0;
+  text-shadow: 0 0 10px rgba(255, 68, 68, 0.6);
+}
+
+.turn-info, .score-info {
+  margin-bottom: 15px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #ccc;
+}
+
+.turn-info div, .score-info div {
+  margin-bottom: 5px;
+}
+
+.game-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.game-buttons button {
+  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-size: 10px;
+  letter-spacing: 1px;
+  padding: 10px 15px;
+  background: transparent;
+  border: 2px solid #ff4444;
+  color: #ff4444;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+}
+
+.game-buttons button:hover:not(:disabled) {
+  background: #ff4444;
+  color: #000;
+  box-shadow: 0 0 15px rgba(255, 68, 68, 0.6);
+}
+
+.game-buttons button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.game-over {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 68, 68, 0.3);
+  text-align: center;
+}
+
+.game-over h2 {
+  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-size: 16px;
+  color: #ff4444;
+  margin: 0 0 10px 0;
+  text-shadow: 0 0 15px rgba(255, 68, 68, 0.8);
+}
+
+/* Camera Debug Display */
+.camera-debug {
+  position: fixed;
+  top: 210px;
+  left: 30px;
+  background: rgba(10, 10, 15, 0.9);
+  border: 2px solid rgba(255, 68, 68, 0.5);
+  padding: 15px 20px;
+  backdrop-filter: blur(10px);
+  z-index: 10002 !important;
+  pointer-events: auto;
+  min-width: 200px;
+  user-select: none;
+}
+
+.camera-debug-title {
+  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #ff4444;
+  margin-bottom: 10px;
+  text-shadow: 0 0 10px rgba(255, 68, 68, 0.6);
+}
+
+.camera-debug-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-family: 'Rajdhani', monospace;
+}
+
+.camera-label {
+  color: #888;
+  letter-spacing: 1px;
+  font-weight: 600;
+}
+
+.camera-value {
+  color: #00ff00;
+  font-weight: 700;
+  text-shadow: 0 0 8px rgba(0, 255, 0, 0.4);
+  font-family: monospace;
+}
+
+.camera-debug-hint {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 68, 68, 0.3);
+  font-size: 9px;
+  color: #666;
+  letter-spacing: 1px;
 }
 

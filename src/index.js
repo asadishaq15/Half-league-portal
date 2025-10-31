@@ -21,7 +21,7 @@ function Overlay() {
           <span className="status-dot"></span>
           <span>SYSTEM ACTIVE</span>
         </div>
-        <a href="https://www.amazon.com" target="_blank" rel="noopener noreferrer" className="amazon-button">
+        <a href="https://www.amazon.com/dp/B0FV5K87DS" target="_blank" rel="noopener noreferrer" className="amazon-button">
           BUY ON AMAZON
         </a>
       </div>

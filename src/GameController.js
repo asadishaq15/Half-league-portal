@@ -1,0 +1,307 @@
+import { useState, useCallback, useRef } from 'react'
+import * as THREE from 'three'
+
+/**
+ * Half League Game Controller Hook
+ * 
+ * Game Rules:
+ * - 2 teams alternate turns
+ * - 12 shapes per team (24 total)
+ * - Shapes cannot intersect
+ * - Winner determined by area coverage on cube faces
+ */
+export function useGameController() {
+  const [gameState, setGameState] = useState({
+    currentTeam: 1,
+    team1Moves: 12,
+    team2Moves: 12,
+    team1Score: 0,
+    team2Score: 0,
+    gameOver: false,
+    placedShapes: []
+  })
+  
+  const placedShapesRef = useRef([])
+  const boundaryWidth = 40  // X dimension
+  const boundaryHeight = 24 // Y dimension (boxHalfSize * 2 = 12 * 2)
+  const boundaryDepth = 25  // Z dimension
+  const gameBoxY = 35 // Bottom Y position
+  
+  // Check if a shape collides with existing shapes or boundaries
+  const checkCollision = useCallback((position, scale = 1.0) => {
+    const padding = 0.5
+    const shapeRadius = 2.0 * scale // Approximate shape size
+    
+    // Create bounding box for new shape
+    const newBox = new THREE.Box3(
+      new THREE.Vector3(
+        position.x - shapeRadius - padding,
+        position.y - shapeRadius - padding,
+        position.z - shapeRadius - padding
+      ),
+      new THREE.Vector3(
+        position.x + shapeRadius + padding,
+        position.y + shapeRadius + padding,
+        position.z + shapeRadius + padding
+      )
+    )
+    
+    // Check boundary collision (aligned with CITY_GAME)
+    const boundaryBox = new THREE.Box3(
+      new THREE.Vector3(-boundaryWidth/2, gameBoxY, -boundaryDepth/2),
+      new THREE.Vector3(boundaryWidth/2, gameBoxY + boundaryHeight, boundaryDepth/2)
+    )
+    
+    if (!boundaryBox.containsBox(newBox)) {
+      return true // Collision with boundary
+    }
+    
+    // Check collision with existing shapes
+    for (let shape of placedShapesRef.current) {
+      const existingBox = new THREE.Box3(
+        new THREE.Vector3(
+          shape.position[0] - shapeRadius - padding,
+          shape.position[1] - shapeRadius - padding,
+          shape.position[2] - shapeRadius - padding
+        ),
+        new THREE.Vector3(
+          shape.position[0] + shapeRadius + padding,
+          shape.position[1] + shapeRadius + padding,
+          shape.position[2] + shapeRadius + padding
+        )
+      )
+      
+      if (newBox.intersectsBox(existingBox)) {
+        return true // Collision with existing shape
+      }
+    }
+    
+    return false // No collision
+  }, [])
+  
+  // Find a valid random position for a new shape
+  const findValidPosition = useCallback((team, maxAttempts = 100) => {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      // Random position within CITY_GAME box
+      const x = (Math.random() - 0.5) * (boundaryWidth - 8)
+      const y = gameBoxY + 2 + Math.random() * (boundaryHeight - 4) // Within CITY_GAME height
+      const z = (Math.random() - 0.5) * (boundaryDepth - 8)
+      
+      const position = new THREE.Vector3(x, y, z)
+      
+      if (!checkCollision(position, 0.3)) {
+        return [x, y, z]
+      }
+    }
+    
+    return null // Could not find valid position
+  }, [checkCollision])
+  
+  // Calculate area coverage on cube faces
+  const calculateProjections = useCallback(() => {
+    const resolution = 40
+    const faces = [
+      { axis: 'x', value: boundaryWidth/2 },          // Right
+      { axis: 'x', value: -boundaryWidth/2 },         // Left
+      { axis: 'y', value: gameBoxY + boundaryHeight }, // Top
+      { axis: 'y', value: gameBoxY },                  // Bottom
+      { axis: 'z', value: boundaryDepth/2 },           // Front
+      { axis: 'z', value: -boundaryDepth/2 }           // Back
+    ]
+    
+    let team1Area = 0
+    let team2Area = 0
+    const totalArea = resolution * resolution * 6
+    
+    faces.forEach(face => {
+      for (let i = 0; i < resolution; i++) {
+        for (let j = 0; j < resolution; j++) {
+          const centerY = gameBoxY + boundaryHeight / 2
+          const maxDim = Math.max(boundaryWidth, boundaryDepth)
+          const uScaled = (i / resolution - 0.5) * maxDim
+          const vScaled = (j / resolution - 0.5) * maxDim
+          
+          let point
+          
+          if (face.axis === 'x') {
+            point = new THREE.Vector3(face.value, uScaled + centerY, vScaled)
+          } else if (face.axis === 'y') {
+            point = new THREE.Vector3(uScaled, face.value, vScaled)
+          } else {
+            point = new THREE.Vector3(uScaled, vScaled + centerY, face.value)
+          }
+          
+          // Find closest shape to this point
+          let minDistance = Infinity
+          let closestTeam = 0
+          
+          for (let shape of placedShapesRef.current) {
+            const shapePos = new THREE.Vector3(...shape.position)
+            const distance = point.distanceTo(shapePos)
+            if (distance < minDistance) {
+              minDistance = distance
+              closestTeam = shape.team
+            }
+          }
+          
+          // If close enough to a shape, count it
+          if (minDistance < boundaryHeight * 0.3) {
+            if (closestTeam === 1) team1Area++
+            else if (closestTeam === 2) team2Area++
+          }
+        }
+      }
+    })
+    
+    return {
+      team1: team1Area,
+      team2: team2Area,
+      total: totalArea,
+      team1Percentage: Math.round(team1Area * 100 / totalArea),
+      team2Percentage: Math.round(team2Area * 100 / totalArea)
+    }
+  }, [])
+  
+  // Place a shape for the current team
+  const placeShape = useCallback((shapeIndex) => {
+    if (gameState.gameOver) {
+      console.log('Game over')
+      return false
+    }
+    
+    const currentMoves = gameState.currentTeam === 1 ? gameState.team1Moves : gameState.team2Moves
+    if (currentMoves <= 0) {
+      console.log(`No moves left for team ${gameState.currentTeam}`)
+      return false
+    }
+    
+    // Find valid position
+    const position = findValidPosition(gameState.currentTeam)
+    if (!position) {
+      console.log('Could not find valid position')
+      return false
+    }
+    
+    // Create shape data with animation info
+    const entryX = gameState.currentTeam === 1 ? -40 : 40 // Entry from sides
+    const newShape = {
+      id: `${gameState.currentTeam}-${Date.now()}`,
+      team: gameState.currentTeam,
+      position: position,
+      rotation: [Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI],
+      scale: 0.5,
+      shapeIndex: shapeIndex,
+      isAnimating: true,
+      animationStartTime: Date.now(),
+      entryPosition: [entryX, position[1], position[2]]
+    }
+    
+    // Add to placed shapes
+    placedShapesRef.current.push(newShape)
+    
+    // Update game state
+    const newMoves = gameState.currentTeam === 1 
+      ? { team1Moves: gameState.team1Moves - 1 }
+      : { team2Moves: gameState.team2Moves - 1 }
+    
+    const nextTeam = gameState.currentTeam === 1 ? 2 : 1
+    
+    // Calculate new scores
+    const projections = calculateProjections()
+    
+    // Check if game is over
+    const team1MovesLeft = gameState.currentTeam === 1 ? newMoves.team1Moves : gameState.team1Moves
+    const team2MovesLeft = gameState.currentTeam === 2 ? newMoves.team2Moves : gameState.team2Moves
+    const isGameOver = team1MovesLeft === 0 && team2MovesLeft === 0
+    
+    setGameState(prev => ({
+      ...prev,
+      ...newMoves,
+      currentTeam: nextTeam,
+      team1Score: projections.team1Percentage,
+      team2Score: projections.team2Percentage,
+      gameOver: isGameOver,
+      placedShapes: [...placedShapesRef.current]
+    }))
+    
+    return true
+  }, [gameState, findValidPosition, calculateProjections])
+  
+  // Reset the game
+  const resetGame = useCallback(() => {
+    placedShapesRef.current = []
+    setGameState({
+      currentTeam: 1,
+      team1Moves: 12,
+      team2Moves: 12,
+      team1Score: 0,
+      team2Score: 0,
+      gameOver: false,
+      placedShapes: []
+    })
+  }, [])
+  
+  // Skip turn
+  const skipTurn = useCallback(() => {
+    if (gameState.gameOver) return
+    
+    const nextTeam = gameState.currentTeam === 1 ? 2 : 1
+    setGameState(prev => ({
+      ...prev,
+      currentTeam: nextTeam
+    }))
+  }, [gameState])
+  
+  return {
+    gameState,
+    placeShape,
+    resetGame,
+    skipTurn
+  }
+}
+
+// Game state display component
+export function GameUI({ gameState, placeShape, resetGame, skipTurn }) {
+  return (
+    <div className="game-ui">
+      <div className="game-panel">
+        <h3>GAME CONTROLS</h3>
+        <div className="turn-info">
+          <div>Current Turn: Team {gameState.currentTeam === 1 ? 'A (Red)' : 'B (Blue)'}</div>
+          <div>Team A Moves: {gameState.team1Moves}/12</div>
+          <div>Team B Moves: {gameState.team2Moves}/12</div>
+        </div>
+        
+        <div className="score-info">
+          <div>Team A Coverage: {gameState.team1Score}%</div>
+          <div>Team B Coverage: {gameState.team2Score}%</div>
+        </div>
+        
+        <div className="game-buttons">
+          <button onClick={() => placeShape(Math.floor(Math.random() * 12))} disabled={gameState.gameOver}>
+            Place Shape
+          </button>
+          <button onClick={skipTurn} disabled={gameState.gameOver}>
+            Skip Turn
+          </button>
+          <button onClick={resetGame}>
+            Reset Game
+          </button>
+        </div>
+        
+        {gameState.gameOver && (
+          <div className="game-over">
+            <h2>GAME OVER</h2>
+            <div>
+              {gameState.team1Score > gameState.team2Score ? 'Team A Wins!' :
+               gameState.team2Score > gameState.team1Score ? 'Team B Wins!' :
+               'Draw!'}
+            </div>
+            <div>{gameState.team1Score}% vs {gameState.team2Score}%</div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+

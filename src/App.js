@@ -4,11 +4,20 @@ import { OrbitControls, MeshReflectorMaterial, BakeShadows, ContactShadows, Orth
 import { EffectComposer, Bloom, ToneMapping, ChromaticAberration, Vignette, SMAA, Scanline, Noise, DepthOfField } from '@react-three/postprocessing'
 import Scene from './Scene'
 import { easing } from 'maath'
+import { useGameController, GameUI } from './GameController'
 
 export default function App() {
   const [enableCameraRig, setEnableCameraRig] = useState(false)
+  const { gameState, placeShape, resetGame, skipTurn } = useGameController()
   
   return (
+    <>
+      <GameUI 
+        gameState={gameState} 
+        placeShape={placeShape} 
+        resetGame={resetGame} 
+        skipTurn={skipTurn} 
+      />
     <Canvas
       shadows
       dpr={[1, 1.5]}
@@ -16,7 +25,7 @@ export default function App() {
       eventPrefix="client"
       orthographic
       gl={{ 
-        antialias: true, 
+        antialias: true,
         alpha: false
       }}
       onCreated={({ gl }) => {
@@ -26,8 +35,8 @@ export default function App() {
       {/* Orthographic camera for axonometric view */}
       <OrthographicCamera
         makeDefault
-        position={[-90, 150, 80]}
-        zoom={8}
+        position={[-100.7, 167.4, 80]}
+        zoom={5}
         near={-1000}
         far={1000}
       />
@@ -69,44 +78,7 @@ export default function App() {
 
       {/* Main Scene */}
       <Suspense fallback={null}>
-        {/* Vertical ground fog with gradient - fades from ground up */}
-        <mesh position={[0, 50, 0]} rotation={[0, 0, 0]}>
-          <boxGeometry args={[1200, 100, 1200]} />
-          <shaderMaterial
-            transparent
-            depthWrite={false}
-            side={2}
-            uniforms={{
-              fogColor: { value: [0, 0, 0] },
-              fogDensity: { value: 0.95 }
-            }}
-            vertexShader={`
-              varying vec3 vPosition;
-              void main() {
-                vPosition = position;
-                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-              }
-            `}
-            fragmentShader={`
-              uniform vec3 fogColor;
-              uniform float fogDensity;
-              varying vec3 vPosition;
-              
-              void main() {
-                // Calculate vertical gradient (0 at bottom, 1 at top)
-                float gradientFactor = (vPosition.y + 50.0) / 100.0;
-                gradientFactor = clamp(gradientFactor, 0.0, 1.0);
-                
-                // Smooth exponential fade from dense at bottom to transparent at top
-                float opacity = fogDensity * pow(1.0 - gradientFactor, 2.5);
-                
-                gl_FragColor = vec4(fogColor, opacity);
-              }
-            `}
-          />
-        </mesh>
-        
-        <Scene />
+        <Scene gameState={gameState} />
         
         {/* Environment map for reflections */}
         <Environment preset="night" />
@@ -184,7 +156,7 @@ export default function App() {
         minZoom={5}
         maxZoom={10}
         minPolarAngle={0}
-        maxPolarAngle={Math.PI / 2.1}
+        maxPolarAngle={Math.PI / 3}
         target={[0, 0, 0]}
         enableDamping={true}
         dampingFactor={0.05}
@@ -193,6 +165,7 @@ export default function App() {
       {/* Bake shadows for better performance */}
       <BakeShadows />
     </Canvas>
+    </>
   )
 }
 

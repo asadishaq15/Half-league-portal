@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import * as THREE from 'three'
+import { createClippedShapeMaterial } from './ClippedShapeMaterial'
 
 // Material presets for different city elements and teams
 export const MATERIALS = {
@@ -29,62 +30,55 @@ export const MATERIALS = {
     depthTest: true
   },
   
-  // Virtual building - Light gray like prox but lighter
+  // Virtual building - With polygon offset to prevent z-fighting
   virtualBuilding: {
     color: '#5a5a62',
     emissive: '#4a4a52',
     emissiveIntensity: 0.3,
     metalness: 0.9,
     roughness: 0.2,
-    transparent: true,
-    opacity: 0.6,
     envMapIntensity: 2.5,
     side: THREE.DoubleSide,
-    depthWrite: false,
+    depthWrite: true,
     depthTest: true,
     polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1
+    polygonOffsetFactor: 2,
+    polygonOffsetUnits: 1
   },
   
-  // City buildings - Light gray like prox but lighter
+  // City buildings - With polygon offset to prevent z-fighting
   cityDark: {
     color: '#5a5a62',
     emissive: '#4a4a52',
     emissiveIntensity: 0.3,
     metalness: 0.9,
     roughness: 0.2,
-    transparent: true,
-    opacity: 0.6,
     envMapIntensity: 2.5,
     side: THREE.DoubleSide,
-    depthWrite: false,
+    depthWrite: true,
     depthTest: true,
     polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1
+    polygonOffsetFactor: 2,
+    polygonOffsetUnits: 1
   },
   
-  // Portal/Virtual elements - Darker with red tones
+  // Portal/Virtual elements - With polygon offset to prevent z-fighting
   portal: {
     color: '#8a2a30',
     emissive: '#6a1a20',
     emissiveIntensity: 0.6,
     metalness: 0.6,
     roughness: 0.3,
-    transparent: true,
-    opacity: 0.85,
-    side: THREE.DoubleSide,
     envMapIntensity: 2.0,
-    toneMapped: false,
-    depthWrite: false,
+    side: THREE.DoubleSide,
+    depthWrite: true,
     depthTest: true,
     polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1
+    polygonOffsetFactor: 2,
+    polygonOffsetUnits: 1
   },
   
-  // Game glass and roof - Fully transparent
+  // Game glass and roof - Fully transparent, always visible on top
   gameGlass: {
     color: '#ffffff',
     emissive: '#ffffff',
@@ -97,10 +91,10 @@ export const MATERIALS = {
     envMapIntensity: 1.0,
     toneMapped: false,
     depthWrite: false,
-    depthTest: true,
+    depthTest: false,
     polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1
+    polygonOffsetFactor: 3,
+    polygonOffsetUnits: 1
   },
   
   // Proximity buildings - Transparent glass
@@ -117,11 +111,11 @@ export const MATERIALS = {
     depthWrite: false,
     depthTest: true,
     polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1
   },
   
-  // Stadium - Darker gray
+  // Stadium - With polygon offset to prevent z-fighting
   stadium: {
     color: '#6a6a70',
     emissive: '#4a4a50',
@@ -133,15 +127,15 @@ export const MATERIALS = {
     depthWrite: true,
     depthTest: true,
     polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1
+    polygonOffsetFactor: 2,
+    polygonOffsetUnits: 1
   },
   
-  // Team A (NY side) - Bright red holographic
+  // Team A (NY side) - Bright red holographic, always visible on top
   teamA: {
     color: '#ff4444',
     emissive: '#ff4444',
-    emissiveIntensity: 1.2,
+    emissiveIntensity: 0.6,
     metalness: 0.14,
     roughness: 0.2,
     toneMapped: false,
@@ -150,14 +144,16 @@ export const MATERIALS = {
     envMapIntensity: 2.0,
     side: THREE.DoubleSide,
     depthWrite: false,
-    depthTest: true
+    depthTest: false,
+    clipShadows: true,
+    clipIntersection: false
   },
   
-  // Team B (Tokyo side) - Bright blue holographic
+  // Team B (Tokyo side) - Bright blue holographic, always visible on top
   teamB: {
     color: '#0088ff',
     emissive: '#0088ff',
-    emissiveIntensity: 1.2,
+    emissiveIntensity: 0.6,
     metalness: 0.16,
     roughness: 0.24,
     toneMapped: false,
@@ -166,7 +162,9 @@ export const MATERIALS = {
     envMapIntensity: 2.0,
     side: THREE.DoubleSide,
     depthWrite: false,
-    depthTest: true
+    depthTest: false,
+    clipShadows: true,
+    clipIntersection: false
   },
   
   // Drones and tech - Subtle graphite glow, mostly transparent
@@ -202,18 +200,32 @@ export const MATERIALS = {
 export function applyMaterialToModel(object, materialConfig, clippingPlanes = null) {
   object.traverse((child) => {
     if (child.isMesh) {
-      // Add subtle color variation for portal/stadium materials
-      const variance = Math.random() * 0.1 - 0.05 // -0.05 to +0.05
-      const baseColor = new THREE.Color(materialConfig.color)
-      const variedColor = baseColor.clone().offsetHSL(0, 0, variance)
-      
-      // Create new material with variation
-      child.material = new THREE.MeshStandardMaterial({
-        ...materialConfig,
-        color: variedColor,
-        clippingPlanes: clippingPlanes,
-        clipShadows: clippingPlanes ? true : false
-      })
+      // If using clipping planes with team materials, use custom shader for yellow cross-sections
+      if (clippingPlanes && (materialConfig.color === '#ff4444' || materialConfig.color === '#0088ff')) {
+        child.material = createClippedShapeMaterial(materialConfig.color, clippingPlanes)
+        child.renderOrder = 9998 // Force top layer
+      } else {
+        // Add subtle color variation for portal/stadium materials
+        const variance = Math.random() * 0.1 - 0.05 // -0.05 to +0.05
+        const baseColor = new THREE.Color(materialConfig.color)
+        const variedColor = baseColor.clone().offsetHSL(0, 0, variance)
+        
+        // Create new material with variation
+        const mat = new THREE.MeshStandardMaterial({
+          ...materialConfig,
+          color: variedColor,
+          clippingPlanes: clippingPlanes,
+          clipShadows: clippingPlanes ? true : false
+        })
+        
+        // Force top layer for game box
+        if (materialConfig === MATERIALS.gameGlass) {
+          mat.depthTest = false
+          child.renderOrder = 9999
+        }
+        
+        child.material = mat
+      }
       child.castShadow = true
       child.receiveShadow = true
     }
