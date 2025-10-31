@@ -1,14 +1,31 @@
-import { Suspense, useState } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Suspense, useState, useRef, useEffect } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, MeshReflectorMaterial, BakeShadows, ContactShadows, OrthographicCamera, Environment, Stars } from '@react-three/drei'
 import { EffectComposer, Bloom, ToneMapping, ChromaticAberration, Vignette, SMAA, Scanline, Noise, DepthOfField } from '@react-three/postprocessing'
 import Scene from './Scene'
 import { easing } from 'maath'
 import { useGameController, GameUI } from './GameController'
 
+// Component to set initial camera rotation after mount
+function CameraRotation({ controlsRef }) {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (controlsRef.current) {
+        // Set azimuth to 45 degrees (PI/4)
+        const angle = Math.PI / 4
+        controlsRef.current.setAzimuthalAngle(angle)
+        controlsRef.current.update()
+      }
+    }, 100)
+    return () => clearTimeout(timer)
+  }, [controlsRef])
+  return null
+}
+
 export default function App() {
   const [enableCameraRig, setEnableCameraRig] = useState(false)
   const { gameState, placeShape, resetGame, skipTurn } = useGameController()
+  const controlsRef = useRef()
   
   return (
     <>
@@ -32,10 +49,10 @@ export default function App() {
         gl.sortObjects = true
         gl.localClippingEnabled = true
       }}>
-      {/* Orthographic camera for axonometric view */}
+      {/* Orthographic camera - top view */}
       <OrthographicCamera
         makeDefault
-        position={[-100.7, 167.4, 80]}
+        position={[0, 200, 0]}
         zoom={5}
         near={-1000}
         far={1000}
@@ -148,8 +165,9 @@ export default function App() {
         <ToneMapping />
       </EffectComposer>
 
-      {/* Camera controls - optimized for orthographic */}
+      {/* Camera controls - optimized for orthographic, default 45° rotation */}
       <OrbitControls
+        ref={controlsRef}
         enablePan={true}
         enableZoom={true}
         enableRotate={true}
@@ -161,6 +179,9 @@ export default function App() {
         enableDamping={true}
         dampingFactor={0.05}
       />
+      
+      {/* Set initial camera rotation */}
+      <CameraRotation controlsRef={controlsRef} />
 
       {/* Bake shadows for better performance */}
       <BakeShadows />
