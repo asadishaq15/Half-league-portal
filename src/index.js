@@ -16,12 +16,12 @@ function Overlay() {
       {/* Top left corner - Title and status */}
       <div className="panel top-left">
         <div className="title glitch" data-text="HALF LEAGUE PORTAL">HALF LEAGUE PORTAL</div>
-        <div className="subtitle">Mixed Reality Stadium System</div>
+        <div className="subtitle">TIME IS A SIMULATION WE ALL AGREE TO.”</div>
         <div className="status">
           <span className="status-dot"></span>
           <span>SYSTEM ACTIVE</span>
         </div>
-        <a href="https://www.amazon.com/dp/B0FV5K87DS" target="_blank" rel="noopener noreferrer" className="amazon-button">
+        <a href="https://www.amazon.com/dp/B0FV5K87DS" target="_blank" rel="noope there is a saying in adventurener noreferrer" className="amazon-button">
           BUY ON AMAZON
         </a>
       </div>
@@ -63,7 +63,7 @@ function Overlay() {
         <div className="tech-info">
           <div className="tech-line">
             <span className="dot cyan-bg"></span>
-            <span>HOLOGRAPHIC RENDERING</span>
+            <span>WHEN ALL ELSE FAILS, AI DECIDES</span>
           </div>
           <div className="tech-line">
             <span className="dot magenta-bg"></span>
