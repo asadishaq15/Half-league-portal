@@ -4,7 +4,6 @@ import { createClippedShapeMaterial } from './ClippedShapeMaterial'
 
 // Material presets for different city elements and teams
 export const MATERIALS = {
-  // New York - Dark gray reflective
   newYork: {
     color: '#3a3a42',
     emissive: '#2a2a35',
@@ -14,7 +13,10 @@ export const MATERIALS = {
     envMapIntensity: 2.0,
     side: THREE.DoubleSide,
     depthWrite: true,
-    depthTest: true
+    depthTest: true,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1
   },
   
   // Tokyo - Darker gray than New York
@@ -27,10 +29,12 @@ export const MATERIALS = {
     envMapIntensity: 1.7,
     side: THREE.DoubleSide,
     depthWrite: true,
-    depthTest: true
+    depthTest: true,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1
   },
   
-  // Virtual building - With polygon offset to prevent z-fighting
   virtualBuilding: {
     color: '#5a5a62',
     emissive: '#4a4a52',
@@ -42,11 +46,10 @@ export const MATERIALS = {
     depthWrite: true,
     depthTest: true,
     polygonOffset: true,
-    polygonOffsetFactor: 2,
-    polygonOffsetUnits: 1
+    polygonOffsetFactor: 3,
+    polygonOffsetUnits: 2
   },
   
-  // City buildings - With polygon offset to prevent z-fighting
   cityDark: {
     color: '#5a5a62',
     emissive: '#4a4a52',
@@ -58,11 +61,10 @@ export const MATERIALS = {
     depthWrite: true,
     depthTest: true,
     polygonOffset: true,
-    polygonOffsetFactor: 2,
-    polygonOffsetUnits: 1
+    polygonOffsetFactor: 3,
+    polygonOffsetUnits: 2
   },
   
-  // Portal/Virtual elements - With polygon offset to prevent z-fighting
   portal: {
     color: '#8a2a30',
     emissive: '#6a1a20',
@@ -200,36 +202,65 @@ export const MATERIALS = {
 export function applyMaterialToModel(object, materialConfig, clippingPlanes = null) {
   object.traverse((child) => {
     if (child.isMesh) {
-      // If using clipping planes with team materials, use custom shader for yellow cross-sections
+      // Save original position for later restoration
+      const originalPosition = child.position.clone();
+
       if (clippingPlanes && (materialConfig.color === '#ff4444' || materialConfig.color === '#0088ff')) {
-        child.material = createClippedShapeMaterial(materialConfig.color, clippingPlanes)
-        child.renderOrder = 9998 // Force top layer
+        child.material = createClippedShapeMaterial(materialConfig.color, clippingPlanes);
+        child.renderOrder = 9998; // Force top layer
       } else {
         // Add subtle color variation for portal/stadium materials
-        const variance = Math.random() * 0.1 - 0.05 // -0.05 to +0.05
-        const baseColor = new THREE.Color(materialConfig.color)
-        const variedColor = baseColor.clone().offsetHSL(0, 0, variance)
+        const variance = Math.random() * 0.1 - 0.05; // -0.05 to +0.05
+        const baseColor = new THREE.Color(materialConfig.color);
+        const variedColor = baseColor.clone().offsetHSL(0, 0, variance);
         
         // Create new material with variation
         const mat = new THREE.MeshStandardMaterial({
           ...materialConfig,
           color: variedColor,
           clippingPlanes: clippingPlanes,
-          clipShadows: clippingPlanes ? true : false
-        })
+          clipShadows: clippingPlanes ? true : false,
+        });
         
         // Force top layer for game box
         if (materialConfig === MATERIALS.gameGlass) {
-          mat.depthTest = false
-          child.renderOrder = 9999
+          mat.depthTest = false;
+          child.renderOrder = 9999;
         }
         
-        child.material = mat
+        // Apply microoffset for meshes with the same material type
+        // This helps prevent z-fighting between adjacent buildings
+        if (materialConfig === MATERIALS.newYork || materialConfig === MATERIALS.tokyo) {
+          // Apply a tiny random offset to prevent co-planar surfaces
+          child.position.x += (Math.random() - 0.5) * 0.005;
+          child.position.y += (Math.random() - 0.5) * 0.005;
+          child.position.z += (Math.random() - 0.5) * 0.005;
+        }
+        
+        child.material = mat;
       }
-      child.castShadow = true
-      child.receiveShadow = true
+      
+      child.castShadow = true;
+      child.receiveShadow = true;
+      
+      // Ensure co-planar surfaces don't z-fight by applying a tiny bias to geometry
+      if (child.geometry) {
+        // Slightly offset vertices to prevent perfect overlap
+        const positionAttribute = child.geometry.getAttribute('position');
+        if (positionAttribute) {
+          const positions = positionAttribute.array;
+          // Apply a tiny random offset to vertex positions
+          for (let i = 0; i < positions.length; i += 3) {
+            // Add extremely small jitter to vertices
+            positions[i] += (Math.random() - 0.5) * 0.002;
+            positions[i + 1] += (Math.random() - 0.5) * 0.002;
+            positions[i + 2] += (Math.random() - 0.5) * 0.002;
+          }
+          positionAttribute.needsUpdate = true;
+        }
+      }
     }
-  })
+  });
 }
 
 // Apply gradient material with custom shader for vertical fade - holographic iridescent effect

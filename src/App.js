@@ -43,13 +43,18 @@ export default function App() {
       orthographic
       gl={{ 
         antialias: true,
-        alpha: false
+        alpha: false,
+        logarithmicDepthBuffer: true, 
+        precision: "highp"            
       }}
       onCreated={({ gl }) => {
-        gl.sortObjects = true
-        gl.localClippingEnabled = true
-      }}>
-      {/* Orthographic camera - top view */}
+        gl.sortObjects = false;      
+        gl.localClippingEnabled = true;
+        
+        
+        gl.clearDepth();
+      }}
+    >
       <OrthographicCamera
         makeDefault
         position={[0, 200, 0]}
