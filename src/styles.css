@@ -745,3 +745,280 @@ canvas {
   letter-spacing: 1px;
 }
 
+.pov-buttons {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 20px;
+  z-index: 10001;
+  pointer-events: all;
+}
+
+.pov-button, .default-angle-button {
+  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-size: 10px;
+  letter-spacing: 1px;
+  padding: 12px 20px;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  border-radius: 50px;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+.tokyo-pov {
+  border: 2px solid #0088ff;
+  color: #0088ff;
+}
+
+.tokyo-pov:hover, .tokyo-pov.active {
+  background: #0088ff;
+  color: #000;
+  box-shadow: 0 0 15px rgba(0, 136, 255, 0.6);
+}
+
+.nyc-pov {
+  border: 2px solid #ff4444;
+  color: #ff4444;
+}
+
+.nyc-pov:hover, .nyc-pov.active {
+  background: #ff4444;
+  color: #000;
+  box-shadow: 0 0 15px rgba(255, 68, 68, 0.6);
+}
+
+.default-angle-button {
+  border: 2px solid #ffffff;
+  color: #ffffff;
+}
+
+.default-angle-button:hover {
+  background: #ffffff;
+  color: #000;
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
+}
+
+/* Hotspot label */
+.hotspot-label {
+  color: white;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 12px;
+  padding: 5px 10px;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 10px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.pov-buttons {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 68, 68, 0.3);
+}
+
+.pov-buttons h4 {
+  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  color: #ff4444;
+  margin: 0 0 10px 0;
+  text-shadow: 0 0 8px rgba(255, 68, 68, 0.5);
+}
+
+.pov-button-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pov-button {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 9px;
+  letter-spacing: 1px;
+  padding: 8px 12px;
+  background: transparent;
+  border: 2px solid #444;
+  color: #ccc;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+}
+
+.pov-button:hover {
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
+  transform: translateY(-1px);
+}
+
+.pov-button.new-york {
+  border-color: #ff4444;
+  color: #ff4444;
+}
+
+.pov-button.new-york:hover {
+  background: rgba(255, 68, 68, 0.1);
+  box-shadow: 0 0 12px rgba(255, 68, 68, 0.4);
+}
+
+.pov-button.tokyo {
+  border-color: #0088ff;
+  color: #0088ff;
+}
+
+.pov-button.tokyo:hover {
+  background: rgba(0, 136, 255, 0.1);
+  box-shadow: 0 0 12px rgba(0, 136, 255, 0.4);
+}
+
+.pov-button.reset {
+  border-color: #aaa;
+  margin-top: 4px;
+}
+
+.pov-button.reset:hover {
+  background: rgba(170, 170, 170, 0.1);
+}
+
+/* Adjust for mobile */
+@media (max-width: 768px) {
+  .pov-buttons h4 {
+    font-size: 8px !important;
+    margin-bottom: 6px !important;
+  }
+  
+  .pov-button-group {
+    gap: 5px !important;
+  }
+  
+  .pov-button {
+    font-size: 6px !important;
+    padding: 5px 8px !important;
+  }
+}
+.hotspot-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10000;
+}
+
+.hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  pointer-events: all;
+  transform-origin: center;
+}
+
+.hotspot-circle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  animation: pulse-ring 2s cubic-bezier(0.455, 0.03, 0.515, 0.955) infinite;
+}
+
+.hotspot-circle-inner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.hotspot.new-york .hotspot-circle {
+  border: 2px solid rgba(255, 68, 68, 0.7);
+  background: rgba(255, 68, 68, 0.2);
+}
+
+.hotspot.new-york .hotspot-circle-inner {
+  background: #ff4444;
+  box-shadow: 0 0 12px rgba(255, 68, 68, 0.8);
+}
+
+.hotspot.tokyo .hotspot-circle {
+  border: 2px solid rgba(0, 136, 255, 0.7);
+  background: rgba(0, 136, 255, 0.2);
+}
+
+.hotspot.tokyo .hotspot-circle-inner {
+  background: #0088ff;
+  box-shadow: 0 0 12px rgba(0, 136, 255, 0.8);
+}
+
+.hotspot-label {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-family: 'Orbitron', sans-serif;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.hotspot:hover .hotspot-label {
+  opacity: 1;
+}
+
+.reset-view-button {
+  position: fixed;
+  bottom: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: white;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  z-index: 10001;
+  pointer-events: all;
+  border-radius: 4px;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+}
+
+.reset-view-button:hover {
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(1.2);
+    opacity: 0.8;
+  }
+}
+
+/* Remove POV buttons from game panel */
+.pov-buttons {
+  display: none;
+}

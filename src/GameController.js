@@ -261,7 +261,7 @@ export function useGameController() {
 }
 
 // Game state display component
-export function GameUI({ gameState, placeShape, resetGame, skipTurn }) {
+export function GameUI({ gameState, placeShape, resetGame, skipTurn, onPOVClick }) {
   return (
     <div className="game-ui">
       <div className="game-panel">
@@ -289,6 +289,8 @@ export function GameUI({ gameState, placeShape, resetGame, skipTurn }) {
           </button>
         </div>
         
+     
+
         {gameState.gameOver && (
           <div className="game-over">
             <h2>GAME OVER</h2>
@@ -300,8 +302,86 @@ export function GameUI({ gameState, placeShape, resetGame, skipTurn }) {
             <div>{gameState.team1Score}% vs {gameState.team2Score}%</div>
           </div>
         )}
+
+         
       </div>
+      <div className="pov-buttons">
+          <h4>CAMERA VIEWS</h4>
+          <div className="pov-button-group">
+            <button 
+              className="pov-button new-york" 
+              onClick={() => onPOVClick('newYork')}
+            >
+              NEW YORK VIEW
+            </button>
+            <button 
+              className="pov-button tokyo" 
+              onClick={() => onPOVClick('tokyo')}
+            >
+              TOKYO VIEW
+            </button>
+            <button 
+              className="pov-button reset" 
+              onClick={() => onPOVClick('reset')}
+            >
+              RESET VIEW
+            </button>
+          </div>
+        </div>
     </div>
   )
 }
-
+export function Hotspots({ onPOVClick }) {
+  const [activeView, setActiveView] = useState('default');
+  
+  const handleSpotClick = (povKey) => {
+    onPOVClick(povKey);
+    setActiveView(povKey);
+  };
+  
+  return (
+    <div className="hotspot-container">
+      {activeView === 'default' && (
+        <>
+          <div 
+            className="hotspot new-york"
+            style={{ 
+              left: '32%', 
+              bottom: '55%'
+            }}
+            onClick={() => handleSpotClick('newYork')}
+          >
+            <div className="hotspot-circle"></div>
+            <div className="hotspot-circle-inner"></div>
+            <div className="hotspot-label">TOKYO VIEW</div>
+          </div>
+          
+          <div 
+            className="hotspot tokyo"
+            style={{ 
+              right: '32%', 
+              bottom: '55%'
+            }}
+            onClick={() => handleSpotClick('tokyo')}
+          >
+            <div className="hotspot-circle"></div>
+            <div className="hotspot-circle-inner"></div>
+            <div className="hotspot-label">NEW YORK VIEW</div>
+          </div>
+        </>
+      )}
+      
+      {activeView !== 'default' && (
+        <button 
+          className="reset-view-button"
+          onClick={() => {
+            onPOVClick('reset');
+            setActiveView('default');
+          }}
+        >
+          RESET VIEW
+        </button>
+      )}
+    </div>
+  );
+}

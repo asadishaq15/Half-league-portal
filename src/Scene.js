@@ -119,10 +119,12 @@ function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = 
         if (child.isMesh) {
           child.renderOrder = renderOrder;
           
-          if (showOtline && !child.userData.hasOutline) {
+          // Add outline if requested (optimized - only once)
+          if (showOutline && !child.userData.hasOutline) {
             const edges = new THREE.EdgesGeometry(child.geometry, 30); // Higher threshold = fewer lines
             const lineMaterial = new THREE.LineBasicMaterial({ 
               color: outlineColor, 
+              depthTest: false, 
               linewidth: outlineColor === '#ffffff' ? 3 : 2,
               toneMapped: false,
               depthTest: outlineColor === '#ffffff' ? false : true, // Only white always on top
@@ -205,7 +207,7 @@ function updateGradientTime(object, time) {
 
 export default function Scene({ gameState }) {
   // Increase vertical offset to prevent z-fighting
-  const liftAmount = 0.8; // Increased from 0.5
+  const liftAmount = 1.2; 
   
   // Create incremental offsets for each layer
   const buildingOffset = liftAmount + 0.05;
@@ -230,6 +232,7 @@ export default function Scene({ gameState }) {
       <Model url="/CITY_TK.gltf" materialType="tokyo" renderOrder={0} castShadow receiveShadow />
       <Model url="/CITY_T-G.gltf" materialType="tokyo" renderOrder={0} castShadow receiveShadow />
       
+      {/* City Models - Increased vertical spacing and renderOrder */}
       <Model 
         url="/CITY_BUILDING.gltf" 
         materialType="newYork" 
@@ -241,6 +244,7 @@ export default function Scene({ gameState }) {
         receiveShadow 
       />
       
+      {/* Stadium Models - Increased vertical spacing and renderOrder */}
       <Model 
         url="/CITY_STADIUM.gltf" 
         materialType="stadium" 
@@ -258,6 +262,7 @@ export default function Scene({ gameState }) {
         receiveShadow 
       />
       
+      {/* Virtual building - Increased vertical spacing and renderOrder */}
       <Model 
         url="/CITY_BUILDING-VIRTUAL.gltf" 
         materialType="newYork" 
@@ -269,6 +274,7 @@ export default function Scene({ gameState }) {
         receiveShadow 
       />
       
+      {/* Proximity buildings - Increased vertical spacing and renderOrder */}
       <Model 
         url="/CITY_PROX.gltf" 
         materialType="proximity" 
@@ -280,6 +286,7 @@ export default function Scene({ gameState }) {
         receiveShadow 
       />
       
+      {/* Tech elements - Increased vertical spacing and renderOrder */}
       <Model 
         url="/CITY_DRONES-SIMPLE.gltf" 
         materialType="tech" 
@@ -289,6 +296,7 @@ export default function Scene({ gameState }) {
         receiveShadow 
       />
       
+      {/* Hide split with gradient - Increased vertical spacing and renderOrder */}
       <Model 
         url="/CITY_HIDE.gltf" 
         useGradient={true} 
@@ -298,6 +306,7 @@ export default function Scene({ gameState }) {
         receiveShadow 
       />
       
+      {/* Game glass and roof - Increased vertical spacing and kept high renderOrder */}
       <Model 
         url="/CITY_GAME.gltf" 
         materialType="gameGlass" 
