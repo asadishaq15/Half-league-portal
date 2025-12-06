@@ -85,20 +85,60 @@ function CustomOrbitControls({ controlsRef }) {
       controls.enableDamping = true
       controls.dampingFactor = 0.05
       controls.screenSpacePanning = true
-      controls.maxPolarAngle = Math.PI / 3
+      
+      // Increase range to allow looking up more
+      controls.maxPolarAngle = Math.PI / 2.5
       controls.minPolarAngle = 0
+      
       controls.minDistance = 1.0
-      // Increased max distance to allow more zoom out
       controls.maxDistance = 200.0
       controls.zoomSpeed = 1.8
       controls.rotateSpeed = 0.7
       controls.enableZoom = true
       controls.panSpeed = 1.8
-      controls.mouseButtons = {
-        LEFT: THREE.MOUSE.ROTATE,
-        MIDDLE: THREE.MOUSE.DOLLY,
-        RIGHT: THREE.MOUSE.PAN
+      
+      // Temporarily disable these constraints when in POV mode
+      const updatePOVConstraints = () => {
+        if (controlsRef.current) {
+          // Store whether we're in a POV
+          const isPOV = controlsRef.current._isPOV;
+          
+          // If in POV, use different constraints
+          if (isPOV) {
+            // Disable panning and zooming in POV mode
+            controls.enablePan = false;
+            controls.enableZoom = false;
+            controls.enableRotate = false;
+            // Allow more freedom to look around
+            controls.maxPolarAngle = Math.PI;
+            controls.minPolarAngle = 0;
+            
+            // Optionally adjust rotation speed for more precise control
+            controls.rotateSpeed = 0.5;
+          } else {
+            // Re-enable all controls in normal view
+            controls.enablePan = true;
+            controls.enableZoom = true;
+            controls.enableRotate = true;
+            
+            // Return to default view constraints
+            controls.maxPolarAngle = Math.PI / 2.5;
+            controls.minPolarAngle = 0;
+            controls.rotateSpeed = 0.7;
+          }
+          
+          // Update controls with new settings
+          controls.update();
+        }
       }
+      
+      updatePOVConstraints();
+      
+      // Add event listener for constraint updates
+      window.addEventListener('pov-changed', updatePOVConstraints);
+      return () => {
+        window.removeEventListener('pov-changed', updatePOVConstraints);
+      };
     }
   }, [controlsRef])
   return null
@@ -110,31 +150,31 @@ export default function App() {
   const controlsRef = useRef()
 
   const [cameraTarget, setCameraTarget] = useState(null)
-
   const povPositions = {
     newYork: {
-      position: [-40, 1.7, 0], // Standing on ground in NY
-      lookAt: [0, 30, 0],      // Looking up at the portal/game area
-      transition: 2000         // Transition time in ms
+      position: [-65, 20, 0],   // Raised higher and not as far back
+      lookAt: [0, 35, 0],        // Looking at a slightly lower point
+      transition: 2000,
+      isPOV: true
     },
     tokyo: {
-      position: [50, 1.7, 0],  // Standing on ground in Tokyo
-      lookAt: [0, 30, 0],      // Looking up at the portal/game area
-      transition: 2000
+      position: [65, 20, 0],    // Symmetrical with NY on other side
+      lookAt: [0, 35, 0],         // Same target point
+      transition: 2000,
+      isPOV: true
     },
     reset: {
-      position: [0, 300, 150], // Original position
-      lookAt: [0, 0, 0],       // Original target
-      transition: 2000
+      position: [0, 300, 150],
+      lookAt: [0, 0, 0],
+      transition: 2000,
+      isPOV: false  // Explicitly mark this as NOT a POV view
     }
   }
-  
   // Handle POV button clicks
   const handlePOVClick = useCallback((povKey) => {
     setCameraTarget(povPositions[povKey])
   }, [])
 
-  // Camera animation effect
   useEffect(() => {
     if (cameraTarget && controlsRef.current) {
       const controls = controlsRef.current
@@ -143,6 +183,12 @@ export default function App() {
       const startTarget = controls.target.clone()
       const endPos = new THREE.Vector3(...cameraTarget.position)
       const endTarget = new THREE.Vector3(...cameraTarget.lookAt)
+      
+      // Mark if we're going to a POV position based on the target's isPOV property
+      controls._isPOV = cameraTarget.isPOV;
+      
+      // Dispatch event to update constraints
+      window.dispatchEvent(new Event('pov-changed'));
       
       const startTime = Date.now()
       const duration = cameraTarget.transition
@@ -169,12 +215,15 @@ export default function App() {
         
         if (progress < 1) {
           requestAnimationFrame(animateCamera)
+        } else {
+          // Ensure constraints are applied after animation completes
+          window.dispatchEvent(new Event('pov-changed'));
         }
       }
       
       animateCamera()
     }
-  }, [cameraTarget])
+  }, [cameraTarget, povPositions])
   
 
   return (
