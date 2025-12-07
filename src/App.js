@@ -91,7 +91,7 @@ function CustomOrbitControls({ controlsRef }) {
       controls.minPolarAngle = 0
       
       controls.minDistance = 1.0
-      controls.maxDistance = 200.0
+      controls.maxDistance = 300.0
       controls.zoomSpeed = 1.8
       controls.rotateSpeed = 0.7
       controls.enableZoom = true
