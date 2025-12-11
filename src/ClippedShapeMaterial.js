@@ -1,12 +1,5 @@
 import * as THREE from 'three'
-
-/**
- * Custom shader material with proper clipping and yellow cross-sections
- * This uses THREE.js clipping planes with custom stencil rendering for caps
- */
 export function createClippedShapeMaterial(baseColor, clippingPlanes) {
-  // Convert Three.js Plane objects to vec4 format for shader
-  // Each plane is stored as vec4(normal.x, normal.y, normal.z, constant)
   const planeVectors = []
   for (let i = 0; i < clippingPlanes.length; i++) {
     const plane = clippingPlanes[i]
@@ -71,6 +64,7 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
         // Check if we're near ANY clipping plane (cross-section rendering)
         float minDistToPlane = 1000.0;
         vec3 closestPlaneNormal = vec3(0.0);
+        int closestPlaneIndex = -1;
         
         for (int i = 0; i < 6; i++) {
           vec3 planeNormal = clippingPlanes[i].xyz;
@@ -80,27 +74,32 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
           if (distance < minDistToPlane) {
             minDistToPlane = distance;
             closestPlaneNormal = planeNormal;
+            closestPlaneIndex = i;
           }
         }
         
-        // Threshold for cross-section band (in world units)
-        float threshold = 0.3;
+        // Threshold for cross-section (in world units)
+        // Smaller value creates thinner section lines
+        float threshold = 0.1;
         
         vec3 finalColor;
         float finalOpacity = opacity;
         
-        if (minDistToPlane < threshold) {
-          // We're at a cross-section! Render flat yellow
-          // Make it face-aligned (ignore shape normal, use plane normal)
-          float edgeFactor = 1.0 - (minDistToPlane / threshold);
-          edgeFactor = smoothstep(0.0, 1.0, edgeFactor);
-          
-          // Pure flat yellow at the cross-section
+        // Only consider top face (index 2) for yellow cross-section
+        // This makes yellow sections only appear at the top of the cage
+        if (minDistToPlane < threshold && closestPlaneIndex == 2) {
+          // We're at a cross-section! Render solid yellow
           finalColor = sectionColor;
           finalOpacity = 1.0; // Fully opaque cross-section
         } else {
           // Normal shape rendering with emissive glow
           finalColor = baseColor + emissiveColor * emissiveIntensity;
+          
+          // Hide middle edge line by increasing opacity when far from all planes
+          // This creates a more solid look without visible internal edges
+          if (minDistToPlane > 1.0) {
+            finalOpacity = min(1.0, opacity + 0.05);
+          }
         }
         
         gl_FragColor = vec4(finalColor, finalOpacity);
@@ -108,9 +107,8 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
     `,
     transparent: true,
     side: THREE.DoubleSide,
-    depthWrite: true,
-    depthTest: true,
+    depthWrite: false,  
+    depthTest: false,   
     toneMapped: false
   })
 }
-

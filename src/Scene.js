@@ -4,11 +4,24 @@ import { useFrame } from '@react-three/fiber'
 import { applyMaterialToModel, applyGradientMaterial, MATERIALS } from './Materials'
 import * as THREE from 'three'
 
-// Animated shape component with entry animation
 function AnimatedShape({ shape, ...props }) {
   const meshRef = useRef()
   const [currentPos, setCurrentPos] = useState(shape.entryPosition || shape.position)
   const animationDuration = 1500 // 1.5 seconds
+  
+  useEffect(() => {
+    if (meshRef.current) {
+      meshRef.current.traverse((child) => {
+        if (child.isMesh) {
+          child.renderOrder = 10000 
+          if (child.material) {
+            child.material.depthTest = false
+            child.material.depthWrite = false
+          }
+        }
+      })
+    }
+  }, [meshRef.current])
   
   useFrame((state) => {
     if (!meshRef.current || !shape.isAnimating) return
@@ -329,28 +342,27 @@ export default function Scene({ gameState }) {
       
       {/* Game shapes remain the same */}
       {gameState && gameState.placedShapes && gameState.placedShapes.map((shape) => {
-        const shapeUrl = shape.team === 1 
-          ? `/TEAM-A_TEAM-A-SHAPE-${(shape.shapeIndex % 12) + 1}.gltf`
-          : `/TEAM-B_TEAM-B-SHAPE-${(shape.shapeIndex % 12) + 1}.gltf`
-        
-        return (
-          <AnimatedShape key={shape.id} shape={shape}>
-            <Model
-              url={shapeUrl}
-              materialType={shape.team === 1 ? 'teamA' : 'teamB'}
-              position={[0, 0, 0]}
-              rotation={shape.rotation}
-              scale={shape.scale}
-              renderOrder={9998}
-              showOutline={false}
-              useClipping={true}
-              castShadow
-              receiveShadow
-            />
-            
-          </AnimatedShape>
-        )
-      })}
+  const shapeUrl = shape.team === 1 
+    ? `/TEAM-A_TEAM-A-SHAPE-${(shape.shapeIndex % 12) + 1}.gltf`
+    : `/TEAM-B_TEAM-B-SHAPE-${(shape.shapeIndex % 12) + 1}.gltf`
+  
+  return (
+    <AnimatedShape key={shape.id} shape={shape}>
+      <Model
+        url={shapeUrl}
+        materialType={shape.team === 1 ? 'teamA' : 'teamB'}
+        position={[0, 0, 0]}
+        rotation={shape.rotation}
+        scale={shape.scale}
+        renderOrder={10000} // Increased to highest possible
+        showOutline={false}
+        useClipping={true}
+        castShadow
+        receiveShadow
+      />
+    </AnimatedShape>
+  )
+})}
     </group>
   )
 }

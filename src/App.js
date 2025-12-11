@@ -1,6 +1,6 @@
 import { Suspense, useState, useRef, useEffect } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { OrbitControls, MeshReflectorMaterial, BakeShadows, ContactShadows, Environment, Stars } from '@react-three/drei'
+import { OrbitControls, MeshReflectorMaterial, BakeShadows, ContactShadows, Environment, Stars} from '@react-three/drei'
 import { EffectComposer, Bloom, ToneMapping, ChromaticAberration, Vignette, SMAA, Scanline, Noise, DepthOfField } from '@react-three/postprocessing'
 import Scene from './Scene'
 import { useGameController, GameUI, Hotspots } from './GameController'
@@ -10,70 +10,69 @@ import { useCallback } from 'react'
 // Set initial perspective camera position and rotation to match orthographic version
 function InitialCameraSetup({ controlsRef }) {
   const [animationStarted, setAnimationStarted] = useState(false);
-  
+
   useEffect(() => {
-    // Wait one frame to ensure camera/controls are initialized
     const timer = setTimeout(() => {
-      // Get the camera from the controls ref if available
       const controls = controlsRef.current;
       if (controls && controls.object) {
-        // Start with a more zoomed-in position (closer to the scene)
-        controls.object.position.set(0, 200, 100);
-        
-        // Rotate a bit more to the right (increase azimuthal angle)
-        // Math.PI/4 = 45 degrees, Math.PI/3 = 60 degrees
-        controls.setAzimuthalAngle(Math.PI / 3); // Rotated more to the right
-        
-        // Set polar angle to give better perspective view
-        controls.setPolarAngle(Math.PI / 5);
+        // Start from a more angled, close-up view
+        controls.object.position.set(0, 300, 100);
+        controls.target.set(0, 0, 0);
+
+        // More angled initially, but not straight from the top yet
+        controls.setAzimuthalAngle(0);
+        controls.setPolarAngle(Math.PI / 4); // 45°
         controls.update();
-        
-        // Start animation after initial position is set
+
         setAnimationStarted(true);
       }
     }, 50);
     return () => clearTimeout(timer);
   }, [controlsRef]);
-  
-  // Animate from zoomed-in to default position
+
   useEffect(() => {
     if (!animationStarted) return;
-    
+
     const controls = controlsRef.current;
     if (!controls || !controls.object) return;
-    
+
     const startPos = controls.object.position.clone();
-    const endPos = new THREE.Vector3(0, 300, 150); // Your default final position
-    
+    // End high Y, close to top-down, but with a bit of Z for perspective
+    const endPos = new THREE.Vector3(0, 900, 40);
+    const startTarget = controls.target.clone();
+    const endTarget = new THREE.Vector3(0, 0, 0);
+
     const startTime = Date.now();
-    const duration = 2500; // 2.5 seconds for smooth animation
-    
+    const duration = 2200;
+
     const animateCamera = () => {
       const now = Date.now();
       const elapsed = now - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      
-      // Cubic easing for smooth motion
       const easeProgress = 1 - Math.pow(1 - progress, 3);
-      
-      // Interpolate position
-      controls.object.position.x = startPos.x + (endPos.x - startPos.x) * easeProgress;
-      controls.object.position.y = startPos.y + (endPos.y - startPos.y) * easeProgress;
-      controls.object.position.z = startPos.z + (endPos.z - startPos.z) * easeProgress;
-      
+
+      // Position
+      controls.object.position.lerpVectors(startPos, endPos, easeProgress);
+      // Target
+      controls.target.lerpVectors(startTarget, endTarget, easeProgress);
+
+      // Animate polar angle toward nearly top-down (but not exactly 0, to keep perspective)
+      const initialPolar = Math.PI / 4; // 45°
+      const finalPolar = Math.PI / 22; // 10°
+      try {
+        controls.setPolarAngle(finalPolar * easeProgress + initialPolar * (1 - easeProgress));
+      } catch (e) {}
+
       controls.update();
-      
       if (progress < 1) {
         requestAnimationFrame(animateCamera);
       }
     };
-    
+
     animateCamera();
-    
-    // Cleanup
     return () => {};
   }, [animationStarted, controlsRef]);
-  
+
   return null;
 }
 
@@ -87,11 +86,11 @@ function CustomOrbitControls({ controlsRef }) {
       controls.screenSpacePanning = true
       
       // Increase range to allow looking up more
-      controls.maxPolarAngle = Math.PI / 2.5
-      controls.minPolarAngle = 0
+      controls.maxPolarAngle = Math.PI / 5;
+     controls.minPolarAngle = 0.08; 
       
       controls.minDistance = 1.0
-      controls.maxDistance = 300.0
+      controls.maxDistance = 250.0
       controls.zoomSpeed = 1.8
       controls.rotateSpeed = 0.7
       controls.enableZoom = true
@@ -153,19 +152,19 @@ export default function App() {
   const povPositions = {
     newYork: {
       position: [-65, 20, 0],   // Raised higher and not as far back
-      lookAt: [0, 35, 0],        // Looking at a slightly lower point
+      lookAt: [0, 55, 0],        // Looking at a slightly lower point
       transition: 2000,
       isPOV: true
     },
     tokyo: {
       position: [65, 20, 0],    // Symmetrical with NY on other side
-      lookAt: [0, 35, 0],         // Same target point
+      lookAt: [0, 55, 0],         // Same target point
       transition: 2000,
       isPOV: true
     },
     reset: {
-      position: [0, 300, 150],
-      lookAt: [0, 0, 0],
+      position: [0, 900, 40],    // Updated to match the final position of initial setup
+      lookAt: [0, 0, 0],         // Same target point as initial setup
       transition: 2000,
       isPOV: false  // Explicitly mark this as NOT a POV view
     }
@@ -374,7 +373,7 @@ export default function App() {
           minZoom={5}
           maxZoom={10}
           minPolarAngle={0}
-          maxPolarAngle={Math.PI / 3}
+          maxPolarAngle={Math.PI / 5} 
           target={[0, 0, 0]}
           enableDamping={true}
           dampingFactor={0.05}

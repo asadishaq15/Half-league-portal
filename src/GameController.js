@@ -1,15 +1,7 @@
 import { useState, useCallback, useRef } from 'react'
 import * as THREE from 'three'
 
-/**
- * Half League Game Controller Hook
- * 
- * Game Rules:
- * - 2 teams alternate turns
- * - 12 shapes per team (24 total)
- * - Shapes cannot intersect
- * - Winner determined by area coverage on cube faces
- */
+
 export function useGameController() {
   const [gameState, setGameState] = useState({
     currentTeam: 1,
@@ -22,12 +14,11 @@ export function useGameController() {
   })
   
   const placedShapesRef = useRef([])
-  const boundaryWidth = 40  // X dimension
-  const boundaryHeight = 24 // Y dimension (boxHalfSize * 2 = 12 * 2)
-  const boundaryDepth = 25  // Z dimension
-  const gameBoxY = 35 // Bottom Y position
+  const boundaryWidth = 40  
+  const boundaryHeight = 24 
+  const boundaryDepth = 25  
+  const gameBoxY = 35 
   
-  // Check if a shape collides with existing shapes or boundaries
   const checkCollision = useCallback((position, scale = 1.0) => {
     const padding = 0.5
     const shapeRadius = 2.0 * scale // Approximate shape size
@@ -346,8 +337,8 @@ export function Hotspots({ onPOVClick }) {
           <div 
             className="hotspot new-york"
             style={{ 
-              left: '32%', 
-              bottom: '55%'
+              left: '37%', 
+              bottom: '50%'
             }}
             onClick={() => handleSpotClick('newYork')}
           >
@@ -359,8 +350,8 @@ export function Hotspots({ onPOVClick }) {
           <div 
             className="hotspot tokyo"
             style={{ 
-              right: '32%', 
-              bottom: '55%'
+              right: '37%', 
+              bottom: '50%'
             }}
             onClick={() => handleSpotClick('tokyo')}
           >
