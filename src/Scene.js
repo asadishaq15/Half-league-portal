@@ -300,14 +300,14 @@ export default function Scene({ gameState }) {
       />
       
       {/* Tech elements - Increased vertical spacing and renderOrder */}
-      <Model 
+      {/* <Model 
         url="/CITY_DRONES-SIMPLE.gltf" 
         materialType="tech" 
         position={[0, techOffset, 0]} 
         renderOrder={60} 
         castShadow 
         receiveShadow 
-      />
+      /> */}
       
       {/* Hide split with gradient - Increased vertical spacing and renderOrder */}
       <Model 
