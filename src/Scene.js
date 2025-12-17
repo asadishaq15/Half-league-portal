@@ -362,7 +362,7 @@ export default function Scene({ gameState }) {
         receiveShadow 
       /> */}
       
-      {/* Hide split with gradient - Increased vertical spacing and renderOrder */}
+
    <FadeModel duration={2000} delay={800} from={1} to={0.3}>
   <Model 
     url="/CITY_HIDE.gltf"
