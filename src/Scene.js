@@ -326,7 +326,7 @@ export default function Scene({ gameState }) {
         position={[0, gameGlassOffset, 0]} 
         renderOrder={9999} 
         showOutline={true} 
-        outlineColor="#ffffff" 
+    
         castShadow 
         receiveShadow 
       />
