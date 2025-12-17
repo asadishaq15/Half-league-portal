@@ -363,11 +363,11 @@ export default function Scene({ gameState }) {
       /> */}
       
       {/* Hide split with gradient - Increased vertical spacing and renderOrder */}
-      <FadeModel duration={2000} delay={800} from={1} to={0.3}>
+   <FadeModel duration={2000} delay={800} from={1} to={0.3}>
   <Model 
     url="/CITY_HIDE.gltf"
     materialType="portal"
-    position={[0, 15, 0]}
+    position={[0, 12, 0]}
     renderOrder={10000}
     scale={[0.02, 0.02, 1]}
   />
