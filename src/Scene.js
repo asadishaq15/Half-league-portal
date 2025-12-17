@@ -330,7 +330,7 @@ export default function Scene({ gameState }) {
         castShadow 
         receiveShadow 
       />
-      <Model 
+      {/* <Model 
         url="/CITY_ROOF.gltf" 
         materialType="newYork" 
         position={[0, roofOffset, 0]} 
@@ -338,7 +338,7 @@ export default function Scene({ gameState }) {
         showOutline={false} 
         castShadow 
         receiveShadow 
-      />
+      /> */}
       
       {/* Game shapes remain the same */}
       {gameState && gameState.placedShapes && gameState.placedShapes.map((shape) => {
