@@ -169,6 +169,59 @@ function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = 
   );
 }
 
+function FadeModel({
+  children,
+  duration = 1500,
+  delay = 500, // IMPORTANT: let it render first
+  from = 1,
+  to = 0
+}) {
+  const ref = useRef()
+  const startTime = useRef(null)
+
+  // Ensure visibility on mount
+  useEffect(() => {
+    if (!ref.current) return
+
+    ref.current.traverse((child) => {
+      if (child.isMesh && child.material) {
+        // Do NOT force transparency on shader materials
+        if (!child.material.isShaderMaterial) {
+          child.material.transparent = true
+          child.material.opacity = from
+          child.material.depthWrite = false
+        }
+      }
+    })
+  }, [from])
+
+  useFrame(({ clock }) => {
+    if (!ref.current) return
+
+    if (startTime.current === null) {
+      startTime.current = clock.elapsedTime
+    }
+
+    const elapsedMs = (clock.elapsedTime - startTime.current) * 1000
+
+    // Wait before starting fade
+    if (elapsedMs < delay) return
+
+    const fadeElapsed = elapsedMs - delay
+    const progress = Math.min(fadeElapsed / duration, 1)
+    const opacity = from + (to - from) * progress
+
+    ref.current.traverse((child) => {
+      if (child.isMesh && child.material && !child.material.isShaderMaterial) {
+        child.material.opacity = opacity
+      }
+    })
+  })
+
+  return <group ref={ref}>{children}</group>
+}
+
+
 // Particle system for atmospheric effects
 function Particles() {
   const count = 150
@@ -310,14 +363,17 @@ export default function Scene({ gameState }) {
       /> */}
       
       {/* Hide split with gradient - Increased vertical spacing and renderOrder */}
-      <Model 
-        url="/CITY_HIDE.gltf" 
-        useGradient={true} 
-        position={[0, hideOffset, 0]} 
-        renderOrder={70} 
-        castShadow 
-        receiveShadow 
-      />
+      <FadeModel duration={2000} delay={800} from={1} to={0.3}>
+  <Model 
+    url="/CITY_HIDE.gltf"
+    materialType="portal"
+    position={[0, 15, 0]}
+    renderOrder={10000}
+    scale={[0.02, 0.02, 1]}
+  />
+</FadeModel>
+
+
       
       {/* Game glass and roof - Increased vertical spacing and kept high renderOrder */}
       <Model 
