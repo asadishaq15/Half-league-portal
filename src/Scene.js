@@ -169,57 +169,6 @@ function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = 
   );
 }
 
-function FadeModel({
-  children,
-  duration = 1500,
-  delay = 500, // IMPORTANT: let it render first
-  from = 1,
-  to = 0
-}) {
-  const ref = useRef()
-  const startTime = useRef(null)
-
-  // Ensure visibility on mount
-  useEffect(() => {
-    if (!ref.current) return
-
-    ref.current.traverse((child) => {
-      if (child.isMesh && child.material) {
-        // Do NOT force transparency on shader materials
-        if (!child.material.isShaderMaterial) {
-          child.material.transparent = true
-          child.material.opacity = from
-          child.material.depthWrite = false
-        }
-      }
-    })
-  }, [from])
-
-  useFrame(({ clock }) => {
-    if (!ref.current) return
-
-    if (startTime.current === null) {
-      startTime.current = clock.elapsedTime
-    }
-
-    const elapsedMs = (clock.elapsedTime - startTime.current) * 1000
-
-    // Wait before starting fade
-    if (elapsedMs < delay) return
-
-    const fadeElapsed = elapsedMs - delay
-    const progress = Math.min(fadeElapsed / duration, 1)
-    const opacity = from + (to - from) * progress
-
-    ref.current.traverse((child) => {
-      if (child.isMesh && child.material && !child.material.isShaderMaterial) {
-        child.material.opacity = opacity
-      }
-    })
-  })
-
-  return <group ref={ref}>{children}</group>
-}
 
 
 // Particle system for atmospheric effects
@@ -352,41 +301,23 @@ export default function Scene({ gameState }) {
         receiveShadow 
       />
       
-      {/* Tech elements - Increased vertical spacing and renderOrder */}
-      {/* <Model 
-        url="/CITY_DRONES-SIMPLE.gltf" 
-        materialType="tech" 
-        position={[0, techOffset, 0]} 
-        renderOrder={60} 
-        castShadow 
-        receiveShadow 
-      /> */}
+     
       
 
-   <FadeModel duration={2000} delay={800} from={1} to={0.3}>
-  <Model 
-    url="/CITY_HIDE.gltf"
-    materialType="portal"
-    position={[0, 12, 0]}
-    renderOrder={10000}
-    scale={[0.02, 0.02, 1]}
-  />
-</FadeModel>
-
-
+      <Model 
+  url="/CITY_HIDE.gltf" 
+  useGradient={true} 
+  position={[0, hideOffset, 0]} 
+  scale={[1.2, 0.03, 1.2]}  // Reduced height (y-scale) to 0.4
+  renderOrder={0}         // Lower render order to ensure it doesn't appear in front of everything
+  castShadow={false}       
+  receiveShadow={false}
+/>
       
       {/* Game glass and roof - Increased vertical spacing and kept high renderOrder */}
            <Model url="/CITY_GAME.glb" materialType="gameGlass" position={[0, liftAmount + 0.2, 0]} renderOrder={9999} showOutline={true} outlineColor="#ffffff" castShadow receiveShadow />
 
-      {/* <Model 
-        url="/CITY_ROOF.gltf" 
-        materialType="newYork" 
-        position={[0, roofOffset, 0]} 
-        renderOrder={9998} 
-        showOutline={false} 
-        castShadow 
-        receiveShadow 
-      /> */}
+    
       
       {/* Game shapes remain the same */}
       {gameState && gameState.placedShapes && gameState.placedShapes.map((shape) => {
