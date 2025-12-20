@@ -307,9 +307,9 @@ export default function Scene({ gameState }) {
       <Model 
   url="/CITY_HIDE.gltf" 
   useGradient={true} 
-  position={[0, hideOffset, 0]} 
-  scale={[1.2, 0.5, 1.2]}  // Reduced height (y-scale) to 0.4
-  renderOrder={0}         // Lower render order to ensure it doesn't appear in front of everything
+  position={[0, hideOffset - 1.0, 0]} // Lowered the position to be below building tops
+  scale={[1.2, 0.5, 1.2]}            // Keeping the reduced height
+  renderOrder={-10}                  // Significantly lower render order to ensure it renders behind everything
   castShadow={false}       
   receiveShadow={false}
 />

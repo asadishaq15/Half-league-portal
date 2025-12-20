@@ -242,6 +242,7 @@ export function applyMaterialToModel(object, materialConfig, clippingPlanes = nu
   })
 }
 
+// Apply gradient material with custom shader for vertical fade - holographic iridescent effect
 export function applyGradientMaterial(object) {
   object.traverse((child) => {
     if (child.isMesh) {
@@ -260,9 +261,9 @@ export function applyGradientMaterial(object) {
           colorBottom: { value: new THREE.Color('#ff3a3a') }, // Bright red
           colorMid: { value: new THREE.Color('#ff1a1a') },    // Intense red
           colorTop: { value: new THREE.Color('#500000') },    // Dark red
-          opacityBottom: { value: 0.7 },                     // Significantly reduced from 0.95 to 0.7
-          opacityTop: { value: 0.05 },                       // Further reduced top opacity from 0.1 to 0.05
-          emissiveIntensity: { value: 1.4 },                 // Slightly reduced emissive intensity
+          opacityBottom: { value: 0.6 },                     // Further reduced from 0.7 to 0.6
+          opacityTop: { value: 0.04 },                       // Further reduced from 0.05 to 0.04
+          emissiveIntensity: { value: 1.35 },                // Slightly reduced from 1.4 to 1.35
           time: { value: 0 }
         },
         vertexShader: `
@@ -309,7 +310,7 @@ export function applyGradientMaterial(object) {
             normalizedY = clamp(normalizedY, 0.0, 1.0);
             
             // Use a steeper power curve for more aggressive fade
-            float fadeStrength = pow(normalizedY, 3.0); // Increased from 2.5 to 3.0 for much faster fade
+            float fadeStrength = pow(normalizedY, 3.2); // Further increased from 3.0 to 3.2 for even faster fade
             
             // Create gradient
             vec3 color;
@@ -321,62 +322,62 @@ export function applyGradientMaterial(object) {
             }
             
             // Create a more translucent base
-            float baseHeight = 0.15; // Reduced base height from 0.2 to 0.15
+            float baseHeight = 0.13; // Further reduced base height from 0.15 to 0.13
             float opacity;
             
             if (normalizedY < baseHeight) {
               // Even the base is now more translucent with a gradient
-              opacity = mix(opacityBottom, opacityBottom * 0.9, normalizedY / baseHeight);
+              opacity = mix(opacityBottom, opacityBottom * 0.85, normalizedY / baseHeight); // Increased base gradient from 0.9 to 0.85
             } else {
               // More aggressive fade above the base
               float t = (normalizedY - baseHeight) / (1.0 - baseHeight);
               
               // Steeper fade curve
               t = t * t * (3.0 - 2.0 * t);
-              t = pow(t, 1.7); // Increased from 1.3 to 1.7 for much faster fade
+              t = pow(t, 1.8); // Increased from 1.7 to 1.8 for even faster fade
               
               // Apply the fade
-              opacity = mix(opacityBottom * 0.9, opacityTop, t);
+              opacity = mix(opacityBottom * 0.85, opacityTop, t); // Updated from 0.9 to 0.85
             }
             
             // Add more pronounced spatial variation
             float spatialNoise = smoothNoise(vWorldPosition, 0.5);
-            spatialNoise = spatialNoise * 0.2 + 0.85; // Increased variation from 0.12 to 0.2
+            spatialNoise = spatialNoise * 0.22 + 0.83; // Increased variation from 0.2 to 0.22, reduced base from 0.85 to 0.83
             
             // Apply more pronounced time-based variation
-            float timeEffect = sin(time * 0.5 + vPosition.y * 0.05) * 0.1 + 0.9; // Increased from 0.06 to 0.1
+            float timeEffect = sin(time * 0.5 + vPosition.y * 0.05) * 0.12 + 0.88; // Increased variation from 0.1 to 0.12
             opacity *= timeEffect * spatialNoise;
             
             // Enhanced fresnel effect - stronger at edges but transparent in middle
             vec3 viewDirection = normalize(cameraPosition - vWorldPosition);
-            float fresnel = pow(1.0 - abs(dot(viewDirection, vNormal)), 2.5); // Increased power for stronger edge effect
+            float fresnel = pow(1.0 - abs(dot(viewDirection, vNormal)), 2.6); // Increased from 2.5 to 2.6
             
             // Calculate horizontal distance from center (X-Z plane)
             float horizontalDist = length(vPosition.xz);
             
             // Enhance brightness near city borders
-            float borderEffect = smoothstep(2.0, 10.0, horizontalDist) * 1.3;
+            float borderEffect = smoothstep(2.0, 10.0, horizontalDist) * 1.35; // Increased from 1.3 to 1.35
             
             // Combine all effects for final emissive color
-            vec3 emissive = color * emissiveIntensity * (1.0 + fresnel * 0.9 + borderEffect);
+            vec3 emissive = color * emissiveIntensity * (1.0 + fresnel * 0.95 + borderEffect); // Increased fresnel from 0.9 to 0.95
             
             // Add more variation without creating stripes
-            float variationAmt = 0.12; // Increased from 0.07 to 0.12
+            float variationAmt = 0.13; // Increased from 0.12 to 0.13
             emissive *= (1.0 - variationAmt + variationAmt * spatialNoise);
             
             // Apply a more aggressive opacity falloff for height
             if (normalizedY > baseHeight) {
-              float heightFade = pow(1.0 - (normalizedY - baseHeight) / (1.0 - baseHeight), 2.1); // Increased from 1.7 to 2.1
-              opacity *= heightFade * 0.95 + 0.05;
+              float heightFade = pow(1.0 - (normalizedY - baseHeight) / (1.0 - baseHeight), 2.2); // Increased from 2.1 to 2.2
+              opacity *= heightFade * 0.93 + 0.07; // Updated from 0.95/0.05 to 0.93/0.07 for more transparency
             }
             
             // Apply additional global transparency
-            opacity *= 0.85; // Significant 15% global reduction in opacity (up from 3%)
+            opacity *= 0.82; // Further reduced from 0.85 to 0.82 (18% global reduction in opacity)
             
             // Add noise-based transparency to create subtle holes/gaps in the effect
             float transparencyNoise = smoothNoise(vWorldPosition * 2.0, 0.8);
-            if (transparencyNoise < 0.2) {
-              opacity *= transparencyNoise * 3.0; // Create some nearly transparent areas
+            if (transparencyNoise < 0.22) { // Increased threshold from 0.2 to 0.22 for more holes
+              opacity *= transparencyNoise * 3.2; // Increased from 3.0 to 3.2 for more pronounced holes
             }
             
             gl_FragColor = vec4(emissive, opacity);
@@ -391,6 +392,7 @@ export function applyGradientMaterial(object) {
     }
   });
 }
+
 // Hook to apply materials to loaded models
 export function useCyberpunkMaterial(object, materialType) {
   useEffect(() => {
