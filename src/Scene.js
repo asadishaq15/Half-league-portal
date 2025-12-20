@@ -376,16 +376,8 @@ export default function Scene({ gameState }) {
 
       
       {/* Game glass and roof - Increased vertical spacing and kept high renderOrder */}
-      <Model 
-        url="/CITY_GAME.gltf" 
-        materialType="gameGlass" 
-        position={[0, gameGlassOffset, 0]} 
-        renderOrder={9999} 
-        showOutline={true} 
-    
-        castShadow 
-        receiveShadow 
-      />
+           <Model url="/NewTest2.glb" materialType="gameGlass" position={[0, liftAmount + 0.2, 0]} renderOrder={9999} showOutline={true} outlineColor="#ffffff" castShadow receiveShadow />
+
       {/* <Model 
         url="/CITY_ROOF.gltf" 
         materialType="newYork" 
