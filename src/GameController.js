@@ -442,7 +442,6 @@ export function Hotspots({ onPOVClick, currentView }) {
         </Html>
       </mesh>
 
-      {/* Tokyo Hotspot */}
       <mesh position={[65, 20, 0]}>
         <sphereGeometry args={[0.6, 24, 24]} />
         <meshBasicMaterial visible={false} />
