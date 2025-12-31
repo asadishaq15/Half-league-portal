@@ -62,7 +62,7 @@ function AnimatedShape({ shape, ...props }) {
 }
 
 // Define game box clipping planes based on CITY_GAME.gltf
-// Box boundaries in world space
+// Box boundaries in world space - must match the visible cage geometry
 const boxMinX = -20.0   // Left face
 const boxMaxX = 20.0    // Right face
 const boxMinY = 35.0    // Bottom face

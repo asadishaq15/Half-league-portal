@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+
 export function createClippedShapeMaterial(baseColor, clippingPlanes) {
   const planeVectors = []
   for (let i = 0; i < clippingPlanes.length; i++) {
@@ -16,19 +17,21 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
       baseColor: { value: new THREE.Color(baseColor) },
       emissiveColor: { value: new THREE.Color(baseColor) },
       emissiveIntensity: { value: 0.6 },
-      sectionColor: { value: new THREE.Color('#ffff00') }, // Bright yellow
+      sectionColor: { value: new THREE.Color('#ffff00') }, // Bright yellow for cross-sections
       opacity: { value: 0.95 },
       clippingPlanes: { value: planeVectors }
     },
     vertexShader: `
       varying vec3 vWorldPosition;
       varying vec3 vNormal;
+      varying vec3 vWorldNormal;
       varying vec3 vViewPosition;
       
       void main() {
         vec4 worldPosition = modelMatrix * vec4(position, 1.0);
         vWorldPosition = worldPosition.xyz;
         vNormal = normalize(normalMatrix * normal);
+        vWorldNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
         
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
         vViewPosition = -mvPosition.xyz;
@@ -46,60 +49,75 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
       
       varying vec3 vWorldPosition;
       varying vec3 vNormal;
+      varying vec3 vWorldNormal;
       varying vec3 vViewPosition;
       
       void main() {
         // Manual clipping test against all 6 planes
+        // Track if we're very close to any clipping plane
+        float minDistToPlane = 1000.0;
+        int clippingPlaneIndex = -1;
+        bool isClipped = false;
+        
         for (int i = 0; i < 6; i++) {
           vec3 planeNormal = clippingPlanes[i].xyz;
           float planeConstant = clippingPlanes[i].w;
-          float distance = dot(vWorldPosition, planeNormal) + planeConstant;
+          float signedDistance = dot(vWorldPosition, planeNormal) + planeConstant;
           
           // Hard clip - discard fragments outside the box
-          if (distance > 0.0) {
+          if (signedDistance > 0.0) {
             discard;
           }
-        }
-        
-        // Check if we're near ANY clipping plane (cross-section rendering)
-        float minDistToPlane = 1000.0;
-        vec3 closestPlaneNormal = vec3(0.0);
-        int closestPlaneIndex = -1;
-        
-        for (int i = 0; i < 6; i++) {
-          vec3 planeNormal = clippingPlanes[i].xyz;
-          float planeConstant = clippingPlanes[i].w;
-          float distance = abs(dot(vWorldPosition, planeNormal) + planeConstant);
           
-          if (distance < minDistToPlane) {
-            minDistToPlane = distance;
-            closestPlaneNormal = planeNormal;
-            closestPlaneIndex = i;
+          // Track distance to nearest plane (for section detection)
+          float dist = abs(signedDistance);
+          if (dist < minDistToPlane) {
+            minDistToPlane = dist;
+            clippingPlaneIndex = i;
           }
         }
         
-        // Threshold for cross-section (in world units)
-        // Smaller value creates thinner section lines
-        float threshold = 0.1;
+        // Determine if this is a cross-section face
+        // A cross-section occurs when:
+        // 1. We're very close to a clipping plane (within threshold)
+        // 2. The surface normal is pointing away from the plane (back-face of clipped geometry)
+        
+        float sectionThreshold = 0.5; // Increased threshold for solid sections
+        bool isCrossSection = false;
+        
+        if (minDistToPlane < sectionThreshold) {
+          // Get the closest plane's normal
+          vec3 closestPlaneNormal = vec3(0.0);
+          for (int i = 0; i < 6; i++) {
+            if (i == clippingPlaneIndex) {
+              closestPlaneNormal = clippingPlanes[i].xyz;
+              break;
+            }
+          }
+          
+          // Check if surface normal aligns with plane normal (back-face being exposed)
+          // When geometry is clipped, internal faces become visible
+          // These internal faces have normals pointing "into" the clipping plane
+          float normalAlignment = dot(vWorldNormal, closestPlaneNormal);
+          
+          // If normal points same direction as plane normal, this is an exposed internal face
+          // Or if we're looking at a very thin slice near the plane
+          if (normalAlignment > 0.1 || minDistToPlane < 0.15) {
+            isCrossSection = true;
+          }
+        }
         
         vec3 finalColor;
-        float finalOpacity = opacity;
+        float finalOpacity;
         
-        // Only consider top face (index 2) for yellow cross-section
-        // This makes yellow sections only appear at the top of the cage
-        if (minDistToPlane < threshold && closestPlaneIndex == 2) {
-          // We're at a cross-section! Render solid yellow
+        if (isCrossSection) {
+          // Render solid yellow cross-section
           finalColor = sectionColor;
-          finalOpacity = 1.0; // Fully opaque cross-section
+          finalOpacity = 1.0; // Fully opaque solid fill
         } else {
           // Normal shape rendering with emissive glow
           finalColor = baseColor + emissiveColor * emissiveIntensity;
-          
-          // Hide middle edge line by increasing opacity when far from all planes
-          // This creates a more solid look without visible internal edges
-          if (minDistToPlane > 1.0) {
-            finalOpacity = min(1.0, opacity + 0.05);
-          }
+          finalOpacity = opacity;
         }
         
         gl_FragColor = vec4(finalColor, finalOpacity);
