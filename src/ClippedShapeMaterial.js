@@ -1,5 +1,8 @@
 import * as THREE from 'three'
 
+// Kawasaki green color for cross-sections
+const SECTION_COLOR = new THREE.Color('#6BBF3B')
+
 export function createClippedShapeMaterial(baseColor, clippingPlanes) {
   const planeVectors = []
   for (let i = 0; i < clippingPlanes.length; i++) {
@@ -15,21 +18,23 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
   return new THREE.ShaderMaterial({
     uniforms: {
       baseColor: { value: new THREE.Color(baseColor) },
-      opacity: { value: 0.92 },
+      sectionColor: { value: SECTION_COLOR },
+      opacity: { value: 0.95 },
       clippingPlanes: { value: planeVectors },
-      // Lighting uniforms for plastic look
       lightPosition: { value: new THREE.Vector3(50, 100, 50) },
-      ambientStrength: { value: 0.3 },
-      diffuseStrength: { value: 0.7 },
-      specularStrength: { value: 0.5 },
-      shininess: { value: 32.0 }
+      ambientStrength: { value: 0.35 },
+      diffuseStrength: { value: 0.65 },
+      specularStrength: { value: 0.4 },
+      shininess: { value: 24.0 }
     },
     vertexShader: `
       varying vec3 vWorldPosition;
       varying vec3 vNormal;
       varying vec3 vViewPosition;
+      varying vec3 vLocalPosition;
       
       void main() {
+        vLocalPosition = position;
         vec4 worldPosition = modelMatrix * vec4(position, 1.0);
         vWorldPosition = worldPosition.xyz;
         vNormal = normalize(normalMatrix * normal);
@@ -42,6 +47,7 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
     `,
     fragmentShader: `
       uniform vec3 baseColor;
+      uniform vec3 sectionColor;
       uniform float opacity;
       uniform vec4 clippingPlanes[6];
       uniform vec3 lightPosition;
@@ -53,52 +59,76 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
       varying vec3 vWorldPosition;
       varying vec3 vNormal;
       varying vec3 vViewPosition;
+      varying vec3 vLocalPosition;
       
       void main() {
-        // Clipping check
+        // Find minimum distance to any clipping plane
+        float minDist = 1000.0;
+        int closestPlane = 0;
+        
         for (int i = 0; i < 6; i++) {
           vec3 planeNormal = clippingPlanes[i].xyz;
           float planeConstant = clippingPlanes[i].w;
           float signedDist = dot(vWorldPosition, planeNormal) + planeConstant;
           
+          // Discard if outside clipping box
           if (signedDist > 0.0) {
             discard;
           }
+          
+          float dist = -signedDist;
+          if (dist < minDist) {
+            minDist = dist;
+            closestPlane = i;
+          }
         }
         
-        // Normalize vectors
-        vec3 normal = normalize(vNormal);
+        // Check if this is a back-face (we're looking at the inside)
         vec3 viewDir = normalize(vViewPosition);
-        vec3 lightDir = normalize(lightPosition - vWorldPosition);
+        vec3 normal = normalize(vNormal);
+        bool isBackFace = dot(normal, viewDir) < 0.0;
         
-        // Ambient lighting
-        vec3 ambient = ambientStrength * baseColor;
+        vec3 finalColor;
+        float finalOpacity = opacity;
         
-        // Diffuse lighting (Lambert)
-        float diff = max(dot(normal, lightDir), 0.0);
-        vec3 diffuse = diffuseStrength * diff * baseColor;
+        // If back-face AND close to clipping plane, show section color
+        if (isBackFace && minDist < 3.0) {
+          // Solid kawasaki green section fill
+          finalColor = sectionColor;
+          finalOpacity = 1.0;
+        } else if (isBackFace) {
+          // Back face further from clip - darker version of base
+          finalColor = baseColor * 0.5;
+        } else {
+          // Front face - full plastic shading
+          vec3 lightDir = normalize(lightPosition - vWorldPosition);
+          
+          // Ambient
+          vec3 ambient = ambientStrength * baseColor;
+          
+          // Diffuse
+          float diff = max(dot(normal, lightDir), 0.0);
+          vec3 diffuse = diffuseStrength * diff * baseColor;
+          
+          // Specular
+          vec3 halfwayDir = normalize(lightDir + viewDir);
+          float spec = pow(max(dot(normal, halfwayDir), 0.0), shininess);
+          vec3 specular = specularStrength * spec * vec3(1.0);
+          
+          // Rim light
+          float rim = 1.0 - max(dot(viewDir, normal), 0.0);
+          rim = smoothstep(0.5, 1.0, rim);
+          vec3 rimLight = rim * 0.2 * baseColor;
+          
+          finalColor = ambient + diffuse + specular + rimLight;
+          finalColor += baseColor * 0.1; // Slight emissive
+        }
         
-        // Specular lighting (Blinn-Phong) for plastic shine
-        vec3 halfwayDir = normalize(lightDir + viewDir);
-        float spec = pow(max(dot(normal, halfwayDir), 0.0), shininess);
-        vec3 specular = specularStrength * spec * vec3(1.0); // White specular highlight
-        
-        // Rim lighting for extra plastic feel
-        float rim = 1.0 - max(dot(viewDir, normal), 0.0);
-        rim = smoothstep(0.4, 1.0, rim);
-        vec3 rimLight = rim * 0.3 * baseColor;
-        
-        // Combine all lighting
-        vec3 finalColor = ambient + diffuse + specular + rimLight;
-        
-        // Add slight emissive glow
-        finalColor += baseColor * 0.15;
-        
-        gl_FragColor = vec4(finalColor, opacity);
+        gl_FragColor = vec4(finalColor, finalOpacity);
       }
     `,
     transparent: true,
-    side: THREE.DoubleSide,
+    side: THREE.DoubleSide, // Render both sides
     depthWrite: false,  
     depthTest: false,   
     toneMapped: false
