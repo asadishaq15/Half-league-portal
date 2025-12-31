@@ -75,8 +75,6 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
     side: THREE.DoubleSide,
     depthWrite: false,  
     depthTest: false,   
-    toneMapped: false,
-    clipping: true,
-    clippingPlanes: clippingPlanes
+    toneMapped: false
   })
 }
