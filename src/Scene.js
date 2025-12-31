@@ -67,7 +67,7 @@ function AnimatedShape({ shape, ...props }) {
 const boxMinX = -19.0   // Left face (adjust if shapes clip outside cage walls)
 const boxMaxX = 19.0    // Right face
 const boxMinY = 1.5     // Bottom face (lowered to match cage bottom)
-const boxMaxY = 58.0    // Top face (adjust to match cage top)
+const boxMaxY = 72.0    // Top face (raised to match cage top)
 const boxMinZ = -11.5   // Back face
 const boxMaxZ = 11.5    // Front face
 
