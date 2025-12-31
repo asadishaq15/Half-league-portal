@@ -185,6 +185,8 @@ function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = 
   );
 }
 
+
+
 // Particle system for atmospheric effects - OPTIMIZED
 function Particles() {
   const count = 80 // Reduced from 150
@@ -339,7 +341,7 @@ export default function Scene({ gameState }) {
 
     
       
-      {/* Game shapes with clipping */}
+      {/* Game shapes remain the same */}
       {gameState && gameState.placedShapes && gameState.placedShapes.map((shape) => {
   const shapeUrl = shape.team === 1 
     ? `/TEAM-A_TEAM-A-SHAPE-${(shape.shapeIndex % 12) + 1}.gltf`
@@ -353,7 +355,7 @@ export default function Scene({ gameState }) {
         position={[0, 0, 0]}
         rotation={shape.rotation}
         scale={shape.scale}
-        renderOrder={10000}
+        renderOrder={10000} // Increased to highest possible
         showOutline={false}
         useClipping={true}
         castShadow
