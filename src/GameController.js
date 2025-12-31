@@ -1,15 +1,7 @@
 import { useState, useCallback, useRef } from 'react'
 import * as THREE from 'three'
+import { Html } from '@react-three/drei'
 
-/**
- * Half League Game Controller Hook
- * 
- * Game Rules:
- * - 2 teams alternate turns
- * - 12 shapes per team (24 total)
- * - Shapes cannot intersect
- * - Winner determined by area coverage on cube faces
- */
 export function useGameController() {
   const [gameState, setGameState] = useState({
     currentTeam: 1,
@@ -22,12 +14,11 @@ export function useGameController() {
   })
   
   const placedShapesRef = useRef([])
-  const boundaryWidth = 40  // X dimension
-  const boundaryHeight = 24 // Y dimension (boxHalfSize * 2 = 12 * 2)
-  const boundaryDepth = 25  // Z dimension
-  const gameBoxY = 35 // Bottom Y position
+  const boundaryWidth = 40  
+  const boundaryHeight = 24 
+  const boundaryDepth = 25  
+  const gameBoxY = 35 
   
-  // Check if a shape collides with existing shapes or boundaries
   const checkCollision = useCallback((position, scale = 1.0) => {
     const padding = 0.5
     const shapeRadius = 2.0 * scale // Approximate shape size
@@ -261,47 +252,217 @@ export function useGameController() {
 }
 
 // Game state display component
-export function GameUI({ gameState, placeShape, resetGame, skipTurn }) {
+export function GameUI({ gameState, placeShape, resetGame, skipTurn, onPOVClick, currentView }) {
+  // Handle POV button click with tracking
+  const handlePOVClick = (povKey) => {
+    onPOVClick(povKey);
+  };
+
   return (
-    <div className="game-ui">
-      <div className="game-panel">
-        <h3>GAME CONTROLS</h3>
-        <div className="turn-info">
-          <div>Current Turn: Team {gameState.currentTeam === 1 ? 'A (Red)' : 'B (Blue)'}</div>
-          <div>Team A Moves: {gameState.team1Moves}/12</div>
-          <div>Team B Moves: {gameState.team2Moves}/12</div>
-        </div>
-        
-        <div className="score-info">
-          <div>Team A Coverage: {gameState.team1Score}%</div>
-          <div>Team B Coverage: {gameState.team2Score}%</div>
-        </div>
-        
-        <div className="game-buttons">
-          <button onClick={() => placeShape(Math.floor(Math.random() * 12))} disabled={gameState.gameOver}>
-            Place Shape
-          </button>
-          <button onClick={skipTurn} disabled={gameState.gameOver}>
-            Skip Turn
-          </button>
-          <button onClick={resetGame}>
-            Reset Game
-          </button>
-        </div>
-        
-        {gameState.gameOver && (
-          <div className="game-over">
-            <h2>GAME OVER</h2>
-            <div>
-              {gameState.team1Score > gameState.team2Score ? 'Team A Wins!' :
-               gameState.team2Score > gameState.team1Score ? 'Team B Wins!' :
-               'Draw!'}
-            </div>
-            <div>{gameState.team1Score}% vs {gameState.team2Score}%</div>
+    <>
+      <div className="game-ui">
+        <div className="game-panel">
+          <h3>GAME CONTROLS</h3>
+          <div className="turn-info">
+            <div>Current Turn: Team {gameState.currentTeam === 1 ? 'A (Red)' : 'B (Blue)'}</div>
+            <div>Team A Moves: {gameState.team1Moves}/12</div>
+            <div>Team B Moves: {gameState.team2Moves}/12</div>
           </div>
-        )}
+          
+          <div className="score-info">
+            <div>Team A Coverage: {gameState.team1Score}%</div>
+            <div>Team B Coverage: {gameState.team2Score}%</div>
+          </div>
+          
+          <div className="game-buttons">
+            <button onClick={() => placeShape(Math.floor(Math.random() * 12))} disabled={gameState.gameOver}>
+              Place Shape
+            </button>
+            <button onClick={skipTurn} disabled={gameState.gameOver}>
+              Skip Turn
+            </button>
+            <button onClick={resetGame}>
+              Reset Game
+            </button>
+            {currentView !== 'reset' && (
+              <button
+                className="reset-view-game"
+                onClick={() => onPOVClick('reset')}
+              >
+                Reset View
+              </button>
+            )}
+            
+            {/* Add direct POV switch buttons */}
+            {currentView === 'newYork' && (
+              <button
+                className="pov-button tokyo switch-pov"
+                onClick={() => onPOVClick('tokyo')}
+              >
+                SWITCH TO TOKYO
+              </button>
+            )}
+            {currentView === 'tokyo' && (
+              <button
+                className="pov-button new-york switch-pov"
+                onClick={() => onPOVClick('newYork')}
+              >
+                SWITCH TO NEW YORK
+              </button>
+            )}
+          </div>
+
+          {gameState.gameOver && (
+            <div className="game-over">
+              <h2>GAME OVER</h2>
+              <div>
+                {gameState.team1Score > gameState.team2Score ? 'Team A Wins!' :
+                gameState.team2Score > gameState.team1Score ? 'Team B Wins!' :
+                'Draw!'}
+              </div>
+              <div>{gameState.team1Score}% vs {gameState.team2Score}%</div>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+      
+      {/* Show camera view controls only when in default view */}
+      {currentView === 'reset' && (
+        <div className="pov-buttons">
+          <h4>CAMERA VIEWS</h4>
+          <div className="pov-button-group">
+            <button 
+              className="pov-button new-york" 
+              onClick={() => onPOVClick('newYork')}
+            >
+              NEW YORK VIEW
+            </button>
+            <button 
+              className="pov-button tokyo" 
+              onClick={() => onPOVClick('tokyo')}
+            >
+              TOKYO VIEW
+            </button>
+          </div>
+        </div>
+      )}
+      
+    
+    </>
   )
 }
+export function HotspotsOverlay({ onPOVClick }) {
+  const [activeView, setActiveView] = useState('default');
 
+  const handleSpotClick = (povKey) => {
+    onPOVClick(povKey);
+    setActiveView(povKey);
+  };
+
+  return (
+    <div className="hotspot-container">
+      {activeView === 'default' && (
+        <>
+          <div
+            className="hotspot new-york"
+            style={{
+              left: '37%',
+              bottom: '50%'
+            }}
+            onClick={() => handleSpotClick('newYork')}
+          >
+            <div className="hotspot-circle"></div>
+            <div className="hotspot-circle-inner"></div>
+            <div className="hotspot-label">NEW YORK VIEW</div>
+          </div>
+
+          <div
+            className="hotspot tokyo"
+            style={{
+              right: '37%',
+              bottom: '50%'
+            }}
+            onClick={() => handleSpotClick('tokyo')}
+          >
+            <div className="hotspot-circle"></div>
+            <div className="hotspot-circle-inner"></div>
+            <div className="hotspot-label">TOKYO VIEW</div>
+          </div>
+        </>
+      )}
+
+      {activeView !== 'default' && (
+        <button
+          className="reset-view-button"
+          onClick={() => {
+            onPOVClick('reset');
+            setActiveView('default');
+          }}
+        >
+          RESET VIEW
+        </button>
+      )}
+    </div>
+  );
+}
+
+// 3D-positioned hotspots used inside <Canvas />
+export function Hotspots({ onPOVClick, currentView }) {
+  const handleSpotClick = (povKey) => {
+    onPOVClick(povKey);
+  };
+
+  // Don't render hotspots when in a POV view
+  const shouldShowHotspots = currentView === 'reset';
+
+  if (!shouldShowHotspots) return null;
+
+  return (
+    <>
+      {/* New York Hotspot */}
+      <mesh position={[-65, 20, 0]}>
+        <sphereGeometry args={[0.6, 24, 24]} />
+        <meshBasicMaterial visible={false} />
+        <Html
+          position={[0, 2.2, 0]}
+          className="hotspot-3d-container"
+          center
+          distanceFactor={30}
+        >
+          <div
+            className="hotspot new-york"
+            onClick={() => handleSpotClick('newYork')}
+            role="button"
+            tabIndex={0}
+          >
+            <div className="hotspot-circle"></div>
+            <div className="hotspot-circle-inner"></div>
+            <div className="hotspot-label">NEW YORK VIEW</div>
+          </div>
+        </Html>
+      </mesh>
+
+      <mesh position={[65, 20, 0]}>
+        <sphereGeometry args={[0.6, 24, 24]} />
+        <meshBasicMaterial visible={false} />
+        <Html
+          position={[0, 2.2, 0]}
+          className="hotspot-3d-container"
+          center
+          distanceFactor={30}
+        >
+          <div
+            className="hotspot tokyo"
+            onClick={() => handleSpotClick('tokyo')}
+            role="button"
+            tabIndex={0}
+          >
+            <div className="hotspot-circle"></div>
+            <div className="hotspot-circle-inner"></div>
+            <div className="hotspot-label">TOKYO VIEW</div>
+          </div>
+        </Html>
+      </mesh>
+    </>
+  );
+}

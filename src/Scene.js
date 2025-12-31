@@ -4,11 +4,24 @@ import { useFrame } from '@react-three/fiber'
 import { applyMaterialToModel, applyGradientMaterial, MATERIALS } from './Materials'
 import * as THREE from 'three'
 
-// Animated shape component with entry animation
 function AnimatedShape({ shape, ...props }) {
   const meshRef = useRef()
   const [currentPos, setCurrentPos] = useState(shape.entryPosition || shape.position)
   const animationDuration = 1500 // 1.5 seconds
+  
+  useEffect(() => {
+    if (meshRef.current) {
+      meshRef.current.traverse((child) => {
+        if (child.isMesh) {
+          child.renderOrder = 10000 
+          if (child.material) {
+            child.material.depthTest = false
+            child.material.depthWrite = false
+          }
+        }
+      })
+    }
+  }, [meshRef.current])
   
   useFrame((state) => {
     if (!meshRef.current || !shape.isAnimating) return
@@ -65,51 +78,86 @@ const clippingPlanes = [
 ]
 
 // Component to load a single GLTF model with custom material
-function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = false, outlineColor = '#808080', useClipping = false, ...props }) {
-  const { scene } = useGLTF(url)
-  const clonedScene = scene.clone()
-  const meshRef = useRef()
+function applyMicroJitterToGeometry(geometry) {
+  if (!geometry) return;
   
-  // Apply gradient material or standard material with clipping if needed
+  const positionAttribute = geometry.getAttribute('position');
+  if (positionAttribute) {
+    const positions = positionAttribute.array;
+    // Apply a tiny random offset to vertex positions
+    for (let i = 0; i < positions.length; i += 3) {
+      positions[i] += (Math.random() - 0.5) * 0.002;
+      positions[i + 1] += (Math.random() - 0.5) * 0.002;
+      positions[i + 2] += (Math.random() - 0.5) * 0.002;
+    }
+    positionAttribute.needsUpdate = true;
+  }
+}
+
+function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = false, outlineColor = '#808080', useClipping = false, ...props }) {
+  const { scene } = useGLTF(url);
+  const clonedScene = scene.clone();
+  const meshRef = useRef();
+  
+  useEffect(() => {
+    if (clonedScene) {
+      clonedScene.traverse((child) => {
+        if (child.isMesh && child.geometry) {
+          applyMicroJitterToGeometry(child.geometry);
+          
+          if (child.material && child.material.clone) {
+            const uniqueMaterial = child.material.clone();
+            if (!uniqueMaterial.polygonOffset) {
+              uniqueMaterial.polygonOffset = true;
+              uniqueMaterial.polygonOffsetFactor = renderOrder * 0.1 + 1;
+              uniqueMaterial.polygonOffsetUnits = renderOrder * 0.1 + 1;
+            }
+            child.material = uniqueMaterial;
+          }
+        }
+      });
+    }
+  }, [clonedScene, renderOrder]);
+
   if (useGradient) {
-    applyGradientMaterial(clonedScene)
+    applyGradientMaterial(clonedScene);
   } else if (materialType && MATERIALS[materialType]) {
-    applyMaterialToModel(clonedScene, MATERIALS[materialType], useClipping ? clippingPlanes : null)
+    applyMaterialToModel(clonedScene, MATERIALS[materialType], useClipping ? clippingPlanes : null);
   }
   
-  // Set renderOrder and outlines (thicker for game box)
+  // Set renderOrder and outlines
   useEffect(() => {
     if (clonedScene) {
       clonedScene.traverse((child) => {
         if (child.isMesh) {
-          child.renderOrder = renderOrder
+          child.renderOrder = renderOrder;
           
           // Add outline if requested (optimized - only once)
           if (showOutline && !child.userData.hasOutline) {
-            const edges = new THREE.EdgesGeometry(child.geometry, 30) // Higher threshold = fewer lines
+            const edges = new THREE.EdgesGeometry(child.geometry, 30); // Higher threshold = fewer lines
             const lineMaterial = new THREE.LineBasicMaterial({ 
               color: outlineColor, 
+              depthTest: false, 
               linewidth: outlineColor === '#ffffff' ? 3 : 2,
               toneMapped: false,
               depthTest: outlineColor === '#ffffff' ? false : true, // Only white always on top
               depthWrite: false
-            })
-            const line = new THREE.LineSegments(edges, lineMaterial)
-            line.renderOrder = outlineColor === '#ffffff' ? 10000 : renderOrder + 1
-            child.add(line)
-            child.userData.hasOutline = true
+            });
+            const line = new THREE.LineSegments(edges, lineMaterial);
+            line.renderOrder = outlineColor === '#ffffff' ? 10000 : renderOrder + 1;
+            child.add(line);
+            child.userData.hasOutline = true;
           }
         }
-      })
+      });
     }
-  }, [clonedScene, renderOrder, showOutline, outlineColor])
+  }, [clonedScene, renderOrder, showOutline, outlineColor]);
   
-  // Update gradient shader time uniform only
   useFrame((state) => {
     if (meshRef.current && useGradient) {
-      updateGradientTime(meshRef.current, state.clock.elapsedTime)
+      updateGradientTime(meshRef.current, state.clock.elapsedTime);
     }
-  })
+  });
   
   return (
     <primitive 
@@ -118,8 +166,10 @@ function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = 
       frustumCulled={false}
       {...props}
     />
-  )
+  );
 }
+
+
 
 // Particle system for atmospheric effects
 function Particles() {
@@ -171,8 +221,18 @@ function updateGradientTime(object, time) {
 }
 
 export default function Scene({ gameState }) {
-  // Vertical offset to prevent z-fighting
-  const liftAmount = 0.5
+  // Increase vertical offset to prevent z-fighting
+  const liftAmount = 1.2; 
+  
+  // Create incremental offsets for each layer
+  const buildingOffset = liftAmount + 0.05;
+  const stadiumOffset = buildingOffset + 0.15;
+  const virtualBuildingOffset = stadiumOffset + 0.15;
+  const proximityOffset = virtualBuildingOffset + 0.15;
+  const techOffset = proximityOffset + 0.1;
+  const hideOffset = techOffset + 0.1;
+  const gameGlassOffset = hideOffset + 0.1;
+  const roofOffset = gameGlassOffset + 0.2;
   
   return (
     <group>
@@ -187,53 +247,101 @@ export default function Scene({ gameState }) {
       <Model url="/CITY_TK.gltf" materialType="tokyo" renderOrder={0} castShadow receiveShadow />
       <Model url="/CITY_T-G.gltf" materialType="tokyo" renderOrder={0} castShadow receiveShadow />
       
-      {/* City Models - New York material with subtle outlines - BELOW game cage */}
-      <Model url="/CITY_BUILDING.gltf" materialType="newYork" position={[-0.05, liftAmount, -0.05]} renderOrder={1} showOutline={true} outlineColor="#707070" castShadow receiveShadow />
+      {/* City Models - Increased vertical spacing and renderOrder */}
+      <Model 
+        url="/CITY_BUILDING.gltf" 
+        materialType="newYork" 
+        position={[-0.05, buildingOffset, -0.05]} 
+        renderOrder={10} 
+        showOutline={true} 
+        outlineColor="#707070" 
+        castShadow 
+        receiveShadow 
+      />
       
-      {/* Stadium Models - Below game layer */}
-      <Model url="/CITY_STADIUM.gltf" materialType="stadium" position={[-0.1, liftAmount, -0.1]} renderOrder={2} castShadow receiveShadow />
-      <Model url="/CITY_STADIUM-VURTUAL.gltf" materialType="portal" position={[0.1, liftAmount + 0.25, 0.1]} renderOrder={3} castShadow receiveShadow />
+      {/* Stadium Models - Increased vertical spacing and renderOrder */}
+      <Model 
+        url="/CITY_STADIUM.gltf" 
+        materialType="stadium" 
+        position={[-0.1, stadiumOffset, -0.1]} 
+        renderOrder={20} 
+        castShadow 
+        receiveShadow 
+      />
+      <Model 
+        url="/CITY_STADIUM-VURTUAL.gltf" 
+        materialType="portal" 
+        position={[0.1, stadiumOffset + 0.25, 0.1]} 
+        renderOrder={30} 
+        castShadow 
+        receiveShadow 
+      />
       
-      {/* Virtual building - New York material with subtle outline - BELOW game cage */}
-      <Model url="/CITY_BUILDING-VIRTUAL.gltf" materialType="newYork" position={[0.05, liftAmount + 0.35, 0.05]} renderOrder={1} showOutline={true} outlineColor="#707070" castShadow receiveShadow />
+      {/* Virtual building - Increased vertical spacing and renderOrder */}
+      <Model 
+        url="/CITY_BUILDING-VIRTUAL.gltf" 
+        materialType="newYork" 
+        position={[0.05, virtualBuildingOffset, 0.05]} 
+        renderOrder={40} 
+        showOutline={true} 
+        outlineColor="#707070" 
+        castShadow 
+        receiveShadow 
+      />
       
-      {/* Proximity buildings - Transparent glass with subtle gray outlines - BELOW game cage */}
-      <Model url="/CITY_PROX.gltf" materialType="proximity" position={[0, liftAmount + 0.1, 0]} renderOrder={1} showOutline={true} outlineColor="#707070" castShadow receiveShadow />
+      {/* Proximity buildings - Increased vertical spacing and renderOrder */}
+      <Model 
+        url="/CITY_PROX.gltf" 
+        materialType="proximity" 
+        position={[0, proximityOffset, 0]} 
+        renderOrder={50} 
+        showOutline={true} 
+        outlineColor="#707070" 
+        castShadow 
+        receiveShadow 
+      />
       
-      {/* Tech elements - Drones with cyan glow - Very transparent, render last */}
-      <Model url="/CITY_DRONES-SIMPLE.gltf" materialType="tech" position={[0, liftAmount + 0.05, 0]} renderOrder={20} castShadow receiveShadow />
+     
       
-      {/* Hide split with gradient - warm iridescent divider */}
-      <Model url="/CITY_HIDE.gltf" useGradient={true} position={[0, liftAmount + 0.15, 0]} renderOrder={12} castShadow receiveShadow />
+
+      <Model 
+  url="/CITY_HIDE.gltf" 
+  useGradient={true} 
+  position={[0, hideOffset - 1.0, 0]} // Lowered the position to be below building tops
+  scale={[1.2, 0.5, 1.2]}            // Keeping the reduced height
+  renderOrder={-10}                  // Significantly lower render order to ensure it renders behind everything
+  castShadow={false}       
+  receiveShadow={false}
+/>
       
-      {/* Game glass and roof - ABSOLUTE TOP LAYER with bright white outlines - ALWAYS VISIBLE ON TOP */}
-      <Model url="/CITY_GAME.gltf" materialType="gameGlass" position={[0, liftAmount + 0.2, 0]} renderOrder={9999} showOutline={true} outlineColor="#ffffff" castShadow receiveShadow />
-      <Model url="/CITY_ROOF.gltf" materialType="newYork" position={[0, liftAmount + 0.3, 0]} renderOrder={9999} showOutline={false} castShadow receiveShadow />
+      {/* Game glass and roof - Increased vertical spacing and kept high renderOrder */}
+           <Model url="/CITY_GAME.glb" materialType="gameGlass" position={[0, liftAmount + 0.2, 0]} renderOrder={9999} showOutline={true} outlineColor="#ffffff" castShadow receiveShadow />
+
+    
       
-      {/* Dynamic Game Shapes - Rendered from game state with animations - TOP PRIORITY */}
+      {/* Game shapes remain the same */}
       {gameState && gameState.placedShapes && gameState.placedShapes.map((shape) => {
-        const shapeUrl = shape.team === 1 
-          ? `/TEAM-A_TEAM-A-SHAPE-${(shape.shapeIndex % 12) + 1}.gltf`
-          : `/TEAM-B_TEAM-B-SHAPE-${(shape.shapeIndex % 12) + 1}.gltf`
-        
-        return (
-          <AnimatedShape key={shape.id} shape={shape}>
-            <Model
-              url={shapeUrl}
-              materialType={shape.team === 1 ? 'teamA' : 'teamB'}
-              position={[0, 0, 0]}
-              rotation={shape.rotation}
-              scale={shape.scale}
-              renderOrder={9998}
-              showOutline={false}
-              useClipping={true}
-              castShadow
-              receiveShadow
-            />
-            
-          </AnimatedShape>
-        )
-      })}
+  const shapeUrl = shape.team === 1 
+    ? `/TEAM-A_TEAM-A-SHAPE-${(shape.shapeIndex % 12) + 1}.gltf`
+    : `/TEAM-B_TEAM-B-SHAPE-${(shape.shapeIndex % 12) + 1}.gltf`
+  
+  return (
+    <AnimatedShape key={shape.id} shape={shape}>
+      <Model
+        url={shapeUrl}
+        materialType={shape.team === 1 ? 'teamA' : 'teamB'}
+        position={[0, 0, 0]}
+        rotation={shape.rotation}
+        scale={shape.scale}
+        renderOrder={10000} // Increased to highest possible
+        showOutline={false}
+        useClipping={true}
+        castShadow
+        receiveShadow
+      />
+    </AnimatedShape>
+  )
+})}
     </group>
   )
 }
