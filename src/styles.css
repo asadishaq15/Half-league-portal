@@ -1,8 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap');
 
 @font-face {
-  font-family: 'Akira Expanded';
-  src: url('./fonts/AkiraExpanded.otf') format('opentype');
+  font-family: 'Allrounder Monument';
+  src: url('./fonts/AllrounderMonumentTest-Regular.otf') format('opentype');
   font-weight: normal;
   font-style: normal;
 }
@@ -116,16 +116,16 @@ canvas {
 
 /* Title with glitch effect */
 .title {
-  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-family: 'Allrounder Monument', 'Orbitron', sans-serif;
   font-size: 24px;
   font-weight: 900;
   letter-spacing: 4px;
   text-transform: uppercase;
-  color: #ff4444;
+  color: #4488ff;
   text-shadow: 
-    0 0 12px rgba(255, 68, 68, 0.7),
-    0 0 26px rgba(255, 68, 68, 0.35),
-    0 0 38px rgba(255, 68, 68, 0.2);
+    0 0 12px rgba(68, 136, 255, 0.7),
+    0 0 26px rgba(68, 136, 255, 0.35),
+    0 0 38px rgba(68, 136, 255, 0.2);
   margin-bottom: 8px;
 }
 
@@ -164,7 +164,7 @@ canvas {
   gap: 8px;
   font-size: 11px;
   letter-spacing: 1px;
-  color: #ff4444;
+  color: #4488ff;
   margin-top: 15px;
   margin-bottom: 15px;
 }
@@ -172,40 +172,80 @@ canvas {
 .status-dot {
   width: 8px;
   height: 8px;
-  background: #ff4444;
+  background: #4488ff;
   border-radius: 50%;
   animation: pulse 2s infinite;
-  box-shadow: 0 0 10px rgba(255, 68, 68, 0.6);
+  box-shadow: 0 0 10px rgba(68, 136, 255, 0.6);
 }
 
 /* Amazon button */
 .amazon-button {
   display: inline-block;
   padding: 12px 24px;
-  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-family: 'Allrounder Monument', 'Orbitron', sans-serif;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 2px;
   text-transform: uppercase;
   color: #000000;
-  background: #ff4444;
-  border: 2px solid #ff4444;
+  background: #4488ff;
+  border: 2px solid #4488ff;
   text-decoration: none;
   pointer-events: all;
   cursor: pointer;
   transition: all 0.3s ease;
   box-shadow: 
-    0 0 15px rgba(255, 68, 68, 0.6),
+    0 0 15px rgba(68, 136, 255, 0.6),
     inset 0 0 10px rgba(255, 255, 255, 0.2);
   text-shadow: none;
 }
 
 .amazon-button:hover {
   background: transparent;
-  color: #ff4444;
+  color: #4488ff;
   box-shadow: 
-    0 0 25px rgba(255, 68, 68, 0.9),
-    inset 0 0 20px rgba(255, 68, 68, 0.4);
+    0 0 25px rgba(68, 136, 255, 0.9),
+    inset 0 0 20px rgba(68, 136, 255, 0.4);
+  transform: translateY(-2px);
+}
+
+.audio-book-button {
+  margin-top: 10px;
+}
+
+/* Book Buttons */
+.book-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(68, 136, 255, 0.3);
+}
+
+.book-button {
+  flex: 1;
+  padding: 12px 16px;
+  font-family: 'Allrounder Monument', 'Orbitron', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #000000;
+  background: #4488ff;
+  border: 2px solid #4488ff;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 
+    0 0 12px rgba(68, 136, 255, 0.5),
+    inset 0 0 8px rgba(255, 255, 255, 0.15);
+}
+
+.book-button:hover {
+  background: transparent;
+  color: #4488ff;
+  box-shadow: 
+    0 0 20px rgba(68, 136, 255, 0.8),
+    inset 0 0 15px rgba(68, 136, 255, 0.3);
   transform: translateY(-2px);
 }
 
@@ -241,13 +281,13 @@ canvas {
 }
 
 .value.cyan {
-  color: #ff4444;
-  text-shadow: 0 0 10px rgba(255, 68, 68, 0.4);
+  color: #4488ff;
+  text-shadow: 0 0 10px rgba(68, 136, 255, 0.4);
 }
 
 .value.magenta {
-  color: #ff4444;
-  text-shadow: 0 0 10px rgba(255, 68, 68, 0.35);
+  color: #4488ff;
+  text-shadow: 0 0 10px rgba(68, 136, 255, 0.35);
 }
 
 /* Team info */
@@ -270,7 +310,7 @@ canvas {
 }
 
 .team-label {
-  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-family: 'Allrounder Monument', 'Orbitron', sans-serif;
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 2px;
@@ -279,13 +319,13 @@ canvas {
 }
 
 .cyan-glow .team-label {
-  color: #ff4444;
-  text-shadow: 0 0 10px rgba(255, 68, 68, 0.35);
+  color: #4488ff;
+  text-shadow: 0 0 10px rgba(68, 136, 255, 0.35);
 }
 
 .magenta-glow .team-label {
-  color: #ff4444;
-  text-shadow: 0 0 10px rgba(255, 68, 68, 0.3);
+  color: #4488ff;
+  text-shadow: 0 0 10px rgba(68, 136, 255, 0.3);
 }
 
 .team-location {
@@ -324,13 +364,13 @@ canvas {
 }
 
 .dot.cyan-bg {
-  background: #ff4444;
-  box-shadow: 0 0 8px rgba(255, 68, 68, 0.4);
+  background: #4488ff;
+  box-shadow: 0 0 8px rgba(68, 136, 255, 0.4);
 }
 
 .dot.magenta-bg {
-  background: #ff4444;
-  box-shadow: 0 0 8px rgba(255, 68, 68, 0.4);
+  background: #4488ff;
+  box-shadow: 0 0 8px rgba(68, 136, 255, 0.4);
 }
 
 @keyframes blink {
@@ -363,7 +403,7 @@ canvas {
   padding: 0;
   background: transparent;
   border: none;
-  color: #ff4444;
+  color: #4488ff;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 1px;
@@ -378,7 +418,7 @@ canvas {
   position: absolute;
   width: 40px;
   height: 40px;
-  border: 2px solid rgba(255, 68, 68, 0.35);
+  border: 2px solid rgba(68, 136, 255, 0.35);
   pointer-events: none;
 }
 
@@ -410,31 +450,26 @@ canvas {
   border-top: none;
 }
 
-/* Vintage CRT Scanline effect */
+/* Vintage CRT Scanline effect - OPTIMIZED: Removed animation, smaller size */
 .scanline {
   position: fixed !important;
   top: 0 !important;
   left: 0 !important;
-  width: 200vw !important;
-  height: 200vh !important;
+  width: 100vw !important;
+  height: 100vh !important;
   background: 
     repeating-linear-gradient(
       0deg,
-      rgba(0, 0, 0, 0.15) 0px,
-      rgba(0, 0, 0, 0.15) 1px,
+      rgba(0, 0, 0, 0.12) 0px,
+      rgba(0, 0, 0, 0.12) 1px,
       transparent 1px,
       transparent 2px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 0, 0, 0.03) 0px,
-      rgba(0, 255, 0, 0.02) 1px,
-      rgba(0, 0, 255, 0.03) 2px
     );
   pointer-events: none !important;
-  animation: scanline-move 10s linear;
+  /* REMOVED: continuous animation - saves GPU */
   mix-blend-mode: overlay;
   z-index: 9998 !important;
+  will-change: auto; /* Prevent GPU layer creation */
 }
 
 /* Additional vintage vignette overlay */
@@ -597,11 +632,11 @@ canvas {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  color: #ff4444;
+  color: #4488ff;
   font-family: 'Orbitron', sans-serif;
   font-size: 14px;
   letter-spacing: 2px;
-  text-shadow: 0 0 10px rgba(255, 68, 68, 0.4);
+  text-shadow: 0 0 10px rgba(68, 136, 255, 0.4);
 }
 
 /* Game UI Panel */
@@ -616,7 +651,7 @@ canvas {
 
 .game-panel {
   background: rgba(10, 10, 15, 0.85);
-  border: 2px solid rgba(255, 68, 68, 0.4);
+  border: 2px solid rgba(68, 136, 255, 0.4);
   padding: 20px;
   backdrop-filter: blur(10px);
   pointer-events: all;
@@ -625,12 +660,12 @@ canvas {
 }
 
 .game-panel h3 {
-  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-family: 'Allrounder Monument', 'Orbitron', sans-serif;
   font-size: 14px;
   letter-spacing: 2px;
-  color: #ff4444;
+  color: #4488ff;
   margin: 0 0 15px 0;
-  text-shadow: 0 0 10px rgba(255, 68, 68, 0.6);
+  text-shadow: 0 0 10px rgba(68, 136, 255, 0.6);
 }
 
 .turn-info, .score-info {
@@ -652,22 +687,22 @@ canvas {
 }
 
 .game-buttons button {
-  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-family: 'Allrounder Monument', 'Orbitron', sans-serif;
   font-size: 10px;
   letter-spacing: 1px;
   padding: 10px 15px;
   background: transparent;
-  border: 2px solid #ff4444;
-  color: #ff4444;
+  border: 2px solid #4488ff;
+  color: #4488ff;
   cursor: pointer;
   transition: all 0.3s ease;
   text-transform: uppercase;
 }
 
 .game-buttons button:hover:not(:disabled) {
-  background: #ff4444;
+  background: #4488ff;
   color: #000;
-  box-shadow: 0 0 15px rgba(255, 68, 68, 0.6);
+  box-shadow: 0 0 15px rgba(68, 136, 255, 0.6);
 }
 
 .game-buttons button:disabled {
@@ -678,16 +713,16 @@ canvas {
 .game-over {
   margin-top: 20px;
   padding-top: 20px;
-  border-top: 1px solid rgba(255, 68, 68, 0.3);
+  border-top: 1px solid rgba(68, 136, 255, 0.3);
   text-align: center;
 }
 
 .game-over h2 {
-  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-family: 'Allrounder Monument', 'Orbitron', sans-serif;
   font-size: 16px;
-  color: #ff4444;
+  color: #4488ff;
   margin: 0 0 10px 0;
-  text-shadow: 0 0 15px rgba(255, 68, 68, 0.8);
+  text-shadow: 0 0 15px rgba(68, 136, 255, 0.8);
 }
 
 /* Camera Debug Display */
@@ -696,7 +731,7 @@ canvas {
   top: 210px;
   left: 30px;
   background: rgba(10, 10, 15, 0.9);
-  border: 2px solid rgba(255, 68, 68, 0.5);
+  border: 2px solid rgba(68, 136, 255, 0.5);
   padding: 15px 20px;
   backdrop-filter: blur(10px);
   z-index: 10002 !important;
@@ -706,12 +741,12 @@ canvas {
 }
 
 .camera-debug-title {
-  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-family: 'Allrounder Monument', 'Orbitron', sans-serif;
   font-size: 11px;
   letter-spacing: 2px;
-  color: #ff4444;
+  color: #4488ff;
   margin-bottom: 10px;
-  text-shadow: 0 0 10px rgba(255, 68, 68, 0.6);
+  text-shadow: 0 0 10px rgba(68, 136, 255, 0.6);
 }
 
 .camera-debug-line {
@@ -739,7 +774,7 @@ canvas {
 .camera-debug-hint {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 68, 68, 0.3);
+  border-top: 1px solid rgba(68, 136, 255, 0.3);
   font-size: 9px;
   color: #666;
   letter-spacing: 1px;
@@ -757,7 +792,7 @@ canvas {
 }
 
 .pov-button, .default-angle-button {
-  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-family: 'Allrounder Monument', 'Orbitron', sans-serif;
   font-size: 10px;
   letter-spacing: 1px;
   padding: 12px 20px;
@@ -770,25 +805,25 @@ canvas {
 }
 
 .tokyo-pov {
-  border: 2px solid #0088ff;
-  color: #0088ff;
+  border: 2px solid #00ddff;
+  color: #00ddff;
 }
 
 .tokyo-pov:hover, .tokyo-pov.active {
-  background: #0088ff;
+  background: #00ddff;
   color: #000;
-  box-shadow: 0 0 15px rgba(0, 136, 255, 0.6);
+  box-shadow: 0 0 15px rgba(0, 221, 255, 0.6);
 }
 
 .nyc-pov {
-  border: 2px solid #ff4444;
-  color: #ff4444;
+  border: 2px solid #4488ff;
+  color: #4488ff;
 }
 
 .nyc-pov:hover, .nyc-pov.active {
-  background: #ff4444;
+  background: #4488ff;
   color: #000;
-  box-shadow: 0 0 15px rgba(255, 68, 68, 0.6);
+  box-shadow: 0 0 15px rgba(68, 136, 255, 0.6);
 }
 
 .default-angle-button {
@@ -816,16 +851,16 @@ canvas {
 .pov-buttons {
   margin-top: 20px;
   padding-top: 20px;
-  border-top: 1px solid rgba(255, 68, 68, 0.3);
+  border-top: 1px solid rgba(68, 136, 255, 0.3);
 }
 
 .pov-buttons h4 {
-  font-family: 'Akira Expanded', 'Orbitron', sans-serif;
+  font-family: 'Allrounder Monument', 'Orbitron', sans-serif;
   font-size: 12px;
   letter-spacing: 1.5px;
-  color: #ff4444;
+  color: #4488ff;
   margin: 0 0 10px 0;
-  text-shadow: 0 0 8px rgba(255, 68, 68, 0.5);
+  text-shadow: 0 0 8px rgba(68, 136, 255, 0.5);
 }
 
 .pov-button-group {
@@ -859,23 +894,23 @@ canvas {
 }
 
 .pov-button.new-york {
-  border-color: #ff4444;
-  color: #ff4444;
+  border-color: #4488ff;
+  color: #4488ff;
 }
 
 .pov-button.new-york:hover {
-  background: rgba(255, 68, 68, 0.1);
-  box-shadow: 0 0 12px rgba(255, 68, 68, 0.4);
+  background: rgba(68, 136, 255, 0.1);
+  box-shadow: 0 0 12px rgba(68, 136, 255, 0.4);
 }
 
 .pov-button.tokyo {
-  border-color: #0088ff;
-  color: #0088ff;
+  border-color: #00ddff;
+  color: #00ddff;
 }
 
 .pov-button.tokyo:hover {
-  background: rgba(0, 136, 255, 0.1);
-  box-shadow: 0 0 12px rgba(0, 136, 255, 0.4);
+  background: rgba(0, 221, 255, 0.1);
+  box-shadow: 0 0 12px rgba(0, 221, 255, 0.4);
 }
 
 .pov-button.reset {
@@ -945,26 +980,26 @@ canvas {
 }
 
 .hotspot.new-york .hotspot-circle {
-  border: 4px solid rgba(255, 68, 68, 1);
-  background: rgba(255, 68, 68, 0.35);
+  border: 4px solid rgba(68, 136, 255, 1);
+  background: rgba(68, 136, 255, 0.35);
   animation: pulse-ring 1.2s cubic-bezier(0.455, 0.03, 0.515, 0.955) infinite;
 }
 
 .hotspot.new-york .hotspot-circle-inner {
-  background: #ff4444;
-  box-shadow: 0 0 30px rgba(255, 68, 68, 1);
+  background: #4488ff;
+  box-shadow: 0 0 30px rgba(68, 136, 255, 1);
 }
 
 /* Tokyo hotspot now uses blue pulse */
 .hotspot.tokyo .hotspot-circle {
-  border: 4px solid rgba(0, 136, 255, 1);
-  background: rgba(0, 136, 255, 0.35);
+  border: 4px solid rgba(0, 221, 255, 1);
+  background: rgba(0, 221, 255, 0.35);
   animation: pulse-ring-blue 1.2s cubic-bezier(0.455, 0.03, 0.515, 0.955) infinite;
 }
 
 .hotspot.tokyo .hotspot-circle-inner {
-  background: #0088ff;
-  box-shadow: 0 0 30px rgba(0, 136, 255, 1);
+  background: #00ddff;
+  box-shadow: 0 0 30px rgba(0, 221, 255, 1);
 }
 
 .reset-view-game {
@@ -1074,24 +1109,24 @@ canvas {
 }
 
 .floating-pov-button.new-york {
-  border: 2px solid #ff4444;
-  color: #ff4444;
+  border: 2px solid #4488ff;
+  color: #4488ff;
 }
 
 .floating-pov-button.new-york:hover {
-  background: rgba(255, 68, 68, 0.2);
-  box-shadow: 0 0 20px rgba(255, 68, 68, 0.6);
+  background: rgba(68, 136, 255, 0.2);
+  box-shadow: 0 0 20px rgba(68, 136, 255, 0.6);
   transform: scale(1.05);
 }
 
 .floating-pov-button.tokyo {
-  border: 2px solid #0088ff;
-  color: #0088ff;
+  border: 2px solid #00ddff;
+  color: #00ddff;
 }
 
 .floating-pov-button.tokyo:hover {
-  background: rgba(0, 136, 255, 0.2);
-  box-shadow: 0 0 20px rgba(0, 136, 255, 0.6);
+  background: rgba(0, 221, 255, 0.2);
+  box-shadow: 0 0 20px rgba(0, 221, 255, 0.6);
   transform: scale(1.05);
 }
 
@@ -1118,17 +1153,17 @@ canvas {
   0% {
     transform: scale(0.6);
     opacity: 0.5;
-    box-shadow: 0 0 25px rgba(255, 68, 68, 0.7);
+    box-shadow: 0 0 25px rgba(68, 136, 255, 0.7);
   }
   50% {
     transform: scale(1.5);
     opacity: 1;
-    box-shadow: 0 0 60px rgba(255, 68, 68, 1);
+    box-shadow: 0 0 60px rgba(68, 136, 255, 1);
   }
   100% {
     transform: scale(0.6);
     opacity: 0.5;
-    box-shadow: 0 0 25px rgba(255, 68, 68, 0.7);
+    box-shadow: 0 0 25px rgba(68, 136, 255, 0.7);
   }
 }
 
@@ -1137,17 +1172,17 @@ canvas {
   0% {
     transform: scale(0.6);
     opacity: 0.5;
-    box-shadow: 0 0 25px rgba(0, 136, 255, 0.7);
+    box-shadow: 0 0 25px rgba(0, 221, 255, 0.7);
   }
   50% {
     transform: scale(1.5);
     opacity: 1;
-    box-shadow: 0 0 60px rgba(0, 136, 255, 1);
+    box-shadow: 0 0 60px rgba(0, 221, 255, 1);
   }
   100% {
     transform: scale(0.6);
     opacity: 0.5;
-    box-shadow: 0 0 25px rgba(0, 136, 255, 0.7);
+    box-shadow: 0 0 25px rgba(0, 221, 255, 0.7);
   }
 }
 

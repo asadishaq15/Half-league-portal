@@ -264,7 +264,7 @@ export function GameUI({ gameState, placeShape, resetGame, skipTurn, onPOVClick,
         <div className="game-panel">
           <h3>GAME CONTROLS</h3>
           <div className="turn-info">
-            <div>Current Turn: Team {gameState.currentTeam === 1 ? 'A (Red)' : 'B (Blue)'}</div>
+            <div>Current Turn: Team {gameState.currentTeam === 1 ? 'A' : 'B'}</div>
             <div>Team A Moves: {gameState.team1Moves}/12</div>
             <div>Team B Moves: {gameState.team2Moves}/12</div>
           </div>

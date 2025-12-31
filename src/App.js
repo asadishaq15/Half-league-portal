@@ -53,9 +53,9 @@ function CustomOrbitControls({ controlsRef }) {
       controls.dampingFactor = 0.05
       controls.screenSpacePanning = true
       
-      // Increase range to allow looking up more
-      controls.maxPolarAngle = Math.PI / 5;
-     controls.minPolarAngle = 0.08; 
+      // Restrict to near top-down view
+      controls.maxPolarAngle = Math.PI / 12;
+      controls.minPolarAngle = 0.05; 
       
       controls.minDistance = 1.0
       controls.maxDistance = 250.0
@@ -83,14 +83,14 @@ function CustomOrbitControls({ controlsRef }) {
             // Optionally adjust rotation speed for more precise control
             controls.rotateSpeed = 0.5;
           } else {
-            // Re-enable all controls in normal view
-            controls.enablePan = true;
+            // Re-enable controls in normal view (pan stays disabled)
+            controls.enablePan = false;
             controls.enableZoom = true;
             controls.enableRotate = true;
             
             // Return to default view constraints
-            controls.maxPolarAngle = Math.PI / 2.5;
-            controls.minPolarAngle = 0;
+            controls.maxPolarAngle = Math.PI / 12;
+            controls.minPolarAngle = 0.05;
             controls.rotateSpeed = 0.7;
           }
           
@@ -209,15 +209,16 @@ export default function App() {
         currentView={currentView} 
       />
       <Canvas
-        shadows
-        dpr={[1, 1.5]}
+        shadows="soft"
+        dpr={[1, 1.25]}
         eventSource={document.getElementById('root')}
         eventPrefix="client"
         gl={{ 
           antialias: true,
           alpha: false,
-          logarithmicDepthBuffer: true, 
-          precision: "highp",            
+          logarithmicDepthBuffer: false, 
+          precision: "mediump",
+          powerPreference: "high-performance",
         }}
         onCreated={({ gl }) => {
           gl.sortObjects = false;      
@@ -237,46 +238,43 @@ export default function App() {
         <color attach="background" args={['#000000']} />
         <fog attach="fog" args={['#000000', 150, 400]} />
 
-        {/* Lights - same as before */}
-        <ambientLight intensity={0.6} />
-        <hemisphereLight intensity={0.7} groundColor="#0a0a15" color="#15152a" />
+        {/* Lights - OPTIMIZED: Reduced from 9 to 4 lights */}
+        <ambientLight intensity={0.8} />
+        <hemisphereLight intensity={0.9} groundColor="#0a0a15" color="#15152a" />
         <spotLight 
           position={[0, 80, 0]} 
           angle={0.6} 
           penumbra={0.8} 
-          intensity={10} 
-          distance={150}
+          intensity={12} 
+          distance={200}
           target-position={[0, 0, 0]}
           castShadow
+          shadow-mapSize={[512, 512]}
           color="#ffffff"
         />
-        <pointLight position={[-50, 40, 0]} intensity={7} distance={150} decay={2} color="#4ac4ff" />
-        <pointLight position={[-30, 15, 30]} intensity={4} distance={100} decay={2} color="#2d8fe0" />
-        <pointLight position={[50, 40, 0]} intensity={7} distance={150} decay={2} color="#3fa2ff" />
-        <pointLight position={[30, 15, -30]} intensity={4} distance={100} decay={2} color="#2b7bd1" />
-        <pointLight position={[0, 5, 0]} intensity={8} distance={100} decay={2} color="#ffffff" />
-        <pointLight position={[-60, 20, -40]} intensity={2.6} distance={120} decay={2} color="#2a8adb" />
-        <pointLight position={[60, 20, 40]} intensity={2.6} distance={120} decay={2} color="#276dc0" />
+        {/* Consolidated: 2 main accent lights instead of 7 */}
+        <pointLight position={[-50, 35, 0]} intensity={10} distance={180} decay={2} color="#4ac4ff" />
+        <pointLight position={[50, 35, 0]} intensity={10} distance={180} decay={2} color="#3fa2ff" />
 
         {/* Main Scene */}
         <Suspense fallback={null}>
           <Scene gameState={gameState} />
           <Environment preset="night" />
-          <Stars radius={300} depth={60} count={1000} factor={2} saturation={0} fade speed={0.5} />
+          <Stars radius={300} depth={60} count={400} factor={2} saturation={0} fade speed={0.3} />
           <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
             <planeGeometry args={[500, 500]} />
             <MeshReflectorMaterial
-              blur={[400, 100]}
-              resolution={2048}
-              mixBlur={1}
-              mixStrength={800}
-              roughness={0.05}
-              depthScale={2.5}
-              minDepthThreshold={0.1}
-              maxDepthThreshold={2.5}
+              blur={[200, 50]}
+              resolution={512}
+              mixBlur={0.8}
+              mixStrength={400}
+              roughness={0.15}
+              depthScale={1.5}
+              minDepthThreshold={0.2}
+              maxDepthThreshold={1.5}
               color="#000000"
-              metalness={1.0}
-              mirror={1.0}
+              metalness={0.9}
+              mirror={0.8}
             />
           </mesh>
           <ContactShadows position={[0, 0, 0]} opacity={0.95} scale={200} blur={2} far={50} color="#000000" />
@@ -285,46 +283,33 @@ export default function App() {
           <Hotspots onPOVClick={handlePOVClick} currentView={currentView} />
         </Suspense>
 
-        {/* Post-processing effects - same as before */}
-        <EffectComposer disableNormalPass>
+        {/* Post-processing effects - OPTIMIZED: Removed expensive effects */}
+        <EffectComposer disableNormalPass multisampling={0}>
           <Bloom 
-            luminanceThreshold={0.3} 
+            luminanceThreshold={0.4} 
             mipmapBlur 
-            luminanceSmoothing={0.25} 
-            intensity={1.2} 
-            radius={0.65}
+            luminanceSmoothing={0.3} 
+            intensity={1.0} 
+            radius={0.4}
           />
-          <DepthOfField
-            focusDistance={0.01}
-            focalLength={0.02}
-            bokehScale={1.5}
-            height={480}
-          />
-          <ChromaticAberration 
-            offset={[0.002, 0.002]}
-          />
-          <Scanline 
-            density={2}
-            opacity={0.15}
-          />
-          <Noise 
-            opacity={0.08}
-            premultiply
-          />
-          <Vignette offset={0.5} darkness={0.65} />
-          <SMAA />
+          {/* REMOVED: DepthOfField - extremely expensive GPU effect */}
+          {/* REMOVED: ChromaticAberration - adds GPU cost for subtle effect */}
+          {/* REMOVED: Scanline - CSS version is cheaper */}
+          {/* REMOVED: Noise - minor visual, high cost */}
+          <Vignette offset={0.5} darkness={0.5} />
+          {/* REMOVED: SMAA - using native antialias instead */}
           <ToneMapping />
         </EffectComposer>
 
         <OrbitControls
           ref={controlsRef}
-          enablePan={true}
+          enablePan={false}
           enableZoom={true}
           enableRotate={true}
           minZoom={5}
           maxZoom={10}
-          minPolarAngle={0}
-          maxPolarAngle={Math.PI / 5} 
+          minPolarAngle={0.05}
+          maxPolarAngle={Math.PI / 10} 
           target={[0, 0, 0]}
           enableDamping={true}
           dampingFactor={0.05}

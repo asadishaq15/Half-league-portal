@@ -131,10 +131,10 @@ export const MATERIALS = {
     polygonOffsetUnits: 1
   },
   
-  // Team A (NY side) - Bright red holographic, always visible on top
+  // Team A (NY side) - Bright blue holographic, always visible on top
   teamA: {
-    color: '#ff4444',
-    emissive: '#ff4444',
+    color: '#4488ff',
+    emissive: '#4488ff',
     emissiveIntensity: 0.6,
     metalness: 0.14,
     roughness: 0.2,
@@ -149,10 +149,10 @@ export const MATERIALS = {
     clipIntersection: false
   },
   
-  // Team B (Tokyo side) - Bright blue holographic, always visible on top
+  // Team B (Tokyo side) - Bright cyan holographic, always visible on top
   teamB: {
-    color: '#0088ff',
-    emissive: '#0088ff',
+    color: '#00ddff',
+    emissive: '#00ddff',
     emissiveIntensity: 0.6,
     metalness: 0.16,
     roughness: 0.24,
@@ -203,7 +203,7 @@ export function applyMaterialToModel(object, materialConfig, clippingPlanes = nu
   object.traverse((child) => {
     if (child.isMesh) {
       // If using clipping planes with team materials, use custom shader for yellow cross-sections
-      if (clippingPlanes && (materialConfig.color === '#ff4444' || materialConfig.color === '#0088ff')) {
+      if (clippingPlanes && (materialConfig.color === '#4488ff' || materialConfig.color === '#00ddff')) {
         child.material = createClippedShapeMaterial(materialConfig.color, clippingPlanes)
         child.renderOrder = 10000 // Highest possible render order
         child.material.depthTest = false // Don't test against depth buffer
@@ -258,9 +258,9 @@ export function applyGradientMaterial(object) {
         blending: THREE.AdditiveBlending, // Additive blending for glow effect
         toneMapped: false, // Don't tone map to preserve bright colors
         uniforms: {
-          colorBottom: { value: new THREE.Color('#ff3a3a') }, // Bright red
-          colorMid: { value: new THREE.Color('#ff1a1a') },    // Intense red
-          colorTop: { value: new THREE.Color('#500000') },    // Dark red
+          colorBottom: { value: new THREE.Color('#4488ff') }, // Bright blue
+          colorMid: { value: new THREE.Color('#2266ff') },    // Intense blue
+          colorTop: { value: new THREE.Color('#001a50') },    // Dark blue
           opacityBottom: { value: 0.6 },                     // Further reduced from 0.7 to 0.6
           opacityTop: { value: 0.04 },                       // Further reduced from 0.05 to 0.04
           emissiveIntensity: { value: 1.35 },                // Slightly reduced from 1.4 to 1.35
