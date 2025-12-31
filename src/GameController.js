@@ -307,7 +307,7 @@ export function GameUI({ gameState, placeShape, resetGame, skipTurn, onPOVClick,
                 className="pov-button new-york switch-pov"
                 onClick={() => onPOVClick('newYork')}
               >
-                SWITCH TO NEW YORK
+                SWITCH TO LA
               </button>
             )}
           </div>
@@ -335,7 +335,7 @@ export function GameUI({ gameState, placeShape, resetGame, skipTurn, onPOVClick,
               className="pov-button new-york" 
               onClick={() => onPOVClick('newYork')}
             >
-              NEW YORK VIEW
+              LA VIEW
             </button>
             <button 
               className="pov-button tokyo" 
@@ -373,7 +373,7 @@ export function HotspotsOverlay({ onPOVClick }) {
           >
             <div className="hotspot-circle"></div>
             <div className="hotspot-circle-inner"></div>
-            <div className="hotspot-label">NEW YORK VIEW</div>
+            <div className="hotspot-label">LA VIEW</div>
           </div>
 
           <div
@@ -437,7 +437,7 @@ export function Hotspots({ onPOVClick, currentView }) {
           >
             <div className="hotspot-circle"></div>
             <div className="hotspot-circle-inner"></div>
-            <div className="hotspot-label">NEW YORK VIEW</div>
+            <div className="hotspot-label">LA VIEW</div>
           </div>
         </Html>
       </mesh>
