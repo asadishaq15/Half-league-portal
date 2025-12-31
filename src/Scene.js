@@ -62,13 +62,14 @@ function AnimatedShape({ shape, ...props }) {
 }
 
 // Define game box clipping planes based on CITY_GAME.gltf
-// Box boundaries in world space - must match the visible cage geometry
-const boxMinX = -20.0   // Left face
-const boxMaxX = 20.0    // Right face
-const boxMinY = 35.0    // Bottom face
-const boxMaxY = 59.0    // Top face (35 + 24)
-const boxMinZ = -12.5   // Back face
-const boxMaxZ = 12.5    // Front face
+// Box boundaries in world space - ADJUST THESE TO MATCH YOUR CAGE GEOMETRY
+// The cage model is positioned at Y = liftAmount + 0.2 = 1.4
+const boxMinX = -19.0   // Left face (adjust if shapes clip outside cage walls)
+const boxMaxX = 19.0    // Right face
+const boxMinY = 1.5     // Bottom face (lowered to match cage bottom)
+const boxMaxY = 58.0    // Top face (adjust to match cage top)
+const boxMinZ = -11.5   // Back face
+const boxMaxZ = 11.5    // Front face
 
 // Clipping planes: normal · point + constant = 0
 // Plane clips where: normal · point + constant > 0 (outside/clipped)

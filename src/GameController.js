@@ -14,10 +14,10 @@ export function useGameController() {
   })
   
   const placedShapesRef = useRef([])
-  const boundaryWidth = 40  
-  const boundaryHeight = 24 
-  const boundaryDepth = 25  
-  const gameBoxY = 35 
+  const boundaryWidth = 38   // Match clipping box width (-19 to 19)
+  const boundaryHeight = 56  // Match clipping box height (1.5 to 58)
+  const boundaryDepth = 23   // Match clipping box depth (-11.5 to 11.5)
+  const gameBoxY = 1.5       // Match clipping box bottom 
   
   const checkCollision = useCallback((position, scale = 1.0) => {
     const padding = 0.5
