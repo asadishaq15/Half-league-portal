@@ -50,7 +50,7 @@ function Overlay() {
         <div className="team-info">
           <div className="team cyan-glow">
             <div className="team-label">TEAM A</div>
-            <div className="team-location">NEW YORK</div>
+            <div className="team-location">LA</div>
             <div className="team-shapes">12 SHAPES DEPLOYED</div>
           </div>
           <div className="team magenta-glow">
