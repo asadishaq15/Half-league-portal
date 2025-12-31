@@ -1,13 +1,16 @@
-import { useMemo, useRef, useEffect, useState } from 'react'
+import { useMemo, useRef, useEffect, useState, useCallback } from 'react'
 import { useGLTF, Edges } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { applyMaterialToModel, applyGradientMaterial, MATERIALS } from './Materials'
 import * as THREE from 'three'
 
+// Performance: Skip frames for non-critical animations
+const FRAME_SKIP = 2 // Update every 2nd frame for particles/gradients
+
 function AnimatedShape({ shape, ...props }) {
   const meshRef = useRef()
-  const [currentPos, setCurrentPos] = useState(shape.entryPosition || shape.position)
   const animationDuration = 1500 // 1.5 seconds
+  const isAnimatingRef = useRef(shape.isAnimating)
   
   useEffect(() => {
     if (meshRef.current) {
@@ -21,10 +24,11 @@ function AnimatedShape({ shape, ...props }) {
         }
       })
     }
-  }, [meshRef.current])
+  }, [])
   
-  useFrame((state) => {
-    if (!meshRef.current || !shape.isAnimating) return
+  // PERFORMANCE: Only run animation logic when actually animating
+  useFrame(() => {
+    if (!meshRef.current || !isAnimatingRef.current) return
     
     const elapsed = Date.now() - shape.animationStartTime
     const progress = Math.min(elapsed / animationDuration, 1)
@@ -43,9 +47,10 @@ function AnimatedShape({ shape, ...props }) {
       meshRef.current.rotation.x += 0.02
       meshRef.current.rotation.y += 0.02
     } else {
-      // Animation complete
+      // Animation complete - stop running useFrame logic
       meshRef.current.position.set(...shape.position)
       shape.isAnimating = false
+      isAnimatingRef.current = false
     }
   })
   
@@ -96,36 +101,43 @@ function applyMicroJitterToGeometry(geometry) {
 
 function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = false, outlineColor = '#808080', useClipping = false, ...props }) {
   const { scene } = useGLTF(url);
-  const clonedScene = scene.clone();
   const meshRef = useRef();
+  const frameCount = useRef(0);
   
-  useEffect(() => {
-    if (clonedScene) {
-      clonedScene.traverse((child) => {
-        if (child.isMesh && child.geometry) {
-          applyMicroJitterToGeometry(child.geometry);
-          
-          if (child.material && child.material.clone) {
-            const uniqueMaterial = child.material.clone();
-            if (!uniqueMaterial.polygonOffset) {
-              uniqueMaterial.polygonOffset = true;
-              uniqueMaterial.polygonOffsetFactor = renderOrder * 0.1 + 1;
-              uniqueMaterial.polygonOffsetUnits = renderOrder * 0.1 + 1;
-            }
-            child.material = uniqueMaterial;
+  // PERFORMANCE FIX: Memoize cloned scene - only clone once per url
+  const clonedScene = useMemo(() => {
+    const cloned = scene.clone();
+    
+    // Apply micro jitter once during clone
+    cloned.traverse((child) => {
+      if (child.isMesh && child.geometry) {
+        applyMicroJitterToGeometry(child.geometry);
+        
+        if (child.material && child.material.clone) {
+          const uniqueMaterial = child.material.clone();
+          if (!uniqueMaterial.polygonOffset) {
+            uniqueMaterial.polygonOffset = true;
+            uniqueMaterial.polygonOffsetFactor = renderOrder * 0.1 + 1;
+            uniqueMaterial.polygonOffsetUnits = renderOrder * 0.1 + 1;
           }
+          child.material = uniqueMaterial;
         }
-      });
-    }
-  }, [clonedScene, renderOrder]);
+      }
+    });
+    
+    return cloned;
+  }, [scene, renderOrder]);
 
-  if (useGradient) {
-    applyGradientMaterial(clonedScene);
-  } else if (materialType && MATERIALS[materialType]) {
-    applyMaterialToModel(clonedScene, MATERIALS[materialType], useClipping ? clippingPlanes : null);
-  }
+  // Apply materials once
+  useMemo(() => {
+    if (useGradient) {
+      applyGradientMaterial(clonedScene);
+    } else if (materialType && MATERIALS[materialType]) {
+      applyMaterialToModel(clonedScene, MATERIALS[materialType], useClipping ? clippingPlanes : null);
+    }
+  }, [clonedScene, useGradient, materialType, useClipping]);
   
-  // Set renderOrder and outlines
+  // Set renderOrder and outlines - only once
   useEffect(() => {
     if (clonedScene) {
       clonedScene.traverse((child) => {
@@ -134,13 +146,12 @@ function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = 
           
           // Add outline if requested (optimized - only once)
           if (showOutline && !child.userData.hasOutline) {
-            const edges = new THREE.EdgesGeometry(child.geometry, 30); // Higher threshold = fewer lines
+            const edges = new THREE.EdgesGeometry(child.geometry, 45); // Higher threshold = fewer edge lines
             const lineMaterial = new THREE.LineBasicMaterial({ 
               color: outlineColor, 
-              depthTest: false, 
-              linewidth: outlineColor === '#ffffff' ? 3 : 2,
+              linewidth: outlineColor === '#ffffff' ? 3 : 4, // Increased thickness for building outlines
               toneMapped: false,
-              depthTest: outlineColor === '#ffffff' ? false : true, // Only white always on top
+              depthTest: outlineColor !== '#ffffff',
               depthWrite: false
             });
             const line = new THREE.LineSegments(edges, lineMaterial);
@@ -153,17 +164,21 @@ function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = 
     }
   }, [clonedScene, renderOrder, showOutline, outlineColor]);
   
+  // PERFORMANCE: Skip frames for gradient updates
   useFrame((state) => {
-    if (meshRef.current && useGradient) {
-      updateGradientTime(meshRef.current, state.clock.elapsedTime);
-    }
+    if (!meshRef.current || !useGradient) return;
+    
+    frameCount.current++;
+    if (frameCount.current % FRAME_SKIP !== 0) return;
+    
+    updateGradientTime(meshRef.current, state.clock.elapsedTime);
   });
   
   return (
     <primitive 
       ref={meshRef}
       object={clonedScene}
-      frustumCulled={false}
+      frustumCulled={true}
       {...props}
     />
   );
@@ -171,10 +186,12 @@ function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = 
 
 
 
-// Particle system for atmospheric effects
+// Particle system for atmospheric effects - OPTIMIZED
 function Particles() {
-  const count = 150
+  const count = 80 // Reduced from 150
   const meshRef = useRef()
+  const frameCount = useRef(0)
+  
   const positions = useMemo(
     () =>
       Float32Array.from(
@@ -183,14 +200,18 @@ function Particles() {
     [count]
   )
   
+  // PERFORMANCE: Only update rotation every 3rd frame
   useFrame((state) => {
-    if (meshRef.current) {
-      meshRef.current.rotation.y = state.clock.elapsedTime * 0.05
-    }
+    if (!meshRef.current) return;
+    
+    frameCount.current++;
+    if (frameCount.current % 3 !== 0) return;
+    
+    meshRef.current.rotation.y = state.clock.elapsedTime * 0.05;
   })
   
   return (
-    <points ref={meshRef}>
+    <points ref={meshRef} frustumCulled={true}>
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
@@ -200,10 +221,10 @@ function Particles() {
         />
       </bufferGeometry>
       <pointsMaterial
-        size={0.25}
+        size={0.3}
         color="#ff0000"
         transparent
-        opacity={0.3}
+        opacity={0.35}
         sizeAttenuation
         depthWrite={false}
       />

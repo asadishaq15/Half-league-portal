@@ -21,8 +21,11 @@ function Overlay() {
           <span className="status-dot"></span>
           <span>SYSTEM ACTIVE</span>
         </div>
-        <a href="https://www.amazon.com/dp/B0FV5K87DS" target="_blank" rel="noope there is a saying in adventurener noreferrer" className="amazon-button">
-          BUY ON AMAZON
+        <a href="https://www.amazon.com/dp/B0FV5K87DS" target="_blank" rel="noopener noreferrer" className="amazon-button">
+          E-Book
+        </a>
+        <a href="#" className="amazon-button audio-book-button">
+          Audio Book
         </a>
       </div>
       
@@ -87,8 +90,6 @@ function Overlay() {
           <span className="key">DRAG</span> Rotate
           <span className="separator">•</span>
           <span className="key">SCROLL</span> Zoom
-          <span className="separator">•</span>
-          <span className="key">RIGHT-CLICK</span> Pan
         </div>
       </div>
       
