@@ -53,11 +53,10 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
       varying vec3 vViewPosition;
       
       void main() {
-        // Manual clipping test against all 6 planes
-        // Track if we're very close to any clipping plane
+        // Check all clipping planes and find the closest one
         float minDistToPlane = 1000.0;
-        int clippingPlaneIndex = -1;
-        bool isClipped = false;
+        int closestPlaneIndex = 0;
+        vec3 closestPlaneNormal = vec3(0.0);
         
         for (int i = 0; i < 6; i++) {
           vec3 planeNormal = clippingPlanes[i].xyz;
@@ -69,51 +68,53 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
             discard;
           }
           
-          // Track distance to nearest plane (for section detection)
+          // Track absolute distance to nearest plane
           float dist = abs(signedDistance);
           if (dist < minDistToPlane) {
             minDistToPlane = dist;
-            clippingPlaneIndex = i;
+            closestPlaneIndex = i;
+            closestPlaneNormal = planeNormal;
           }
         }
         
-        // Determine if this is a cross-section face
-        // A cross-section occurs when:
-        // 1. We're very close to a clipping plane (within threshold)
-        // 2. The surface normal is pointing away from the plane (back-face of clipped geometry)
+        // Determine if this fragment should show the cross-section color
+        // A cross-section is any internal face that's now visible due to clipping
         
-        float sectionThreshold = 0.5; // Increased threshold for solid sections
-        bool isCrossSection = false;
+        // Check if this is a back-face (internal geometry now exposed)
+        vec3 viewDir = normalize(vViewPosition);
+        bool isBackFace = dot(vNormal, viewDir) < 0.0;
         
-        if (minDistToPlane < sectionThreshold) {
-          // Get the closest plane's normal
-          vec3 closestPlaneNormal = vec3(0.0);
-          for (int i = 0; i < 6; i++) {
-            if (i == clippingPlaneIndex) {
-              closestPlaneNormal = clippingPlanes[i].xyz;
-              break;
-            }
-          }
-          
-          // Check if surface normal aligns with plane normal (back-face being exposed)
-          // When geometry is clipped, internal faces become visible
-          // These internal faces have normals pointing "into" the clipping plane
-          float normalAlignment = dot(vWorldNormal, closestPlaneNormal);
-          
-          // If normal points same direction as plane normal, this is an exposed internal face
-          // Or if we're looking at a very thin slice near the plane
-          if (normalAlignment > 0.1 || minDistToPlane < 0.15) {
-            isCrossSection = true;
-          }
-        }
+        // Check if the surface normal is pointing towards the clipping plane
+        // (indicating an internal face exposed by the clip)
+        float normalDotPlane = dot(vWorldNormal, closestPlaneNormal);
         
         vec3 finalColor;
         float finalOpacity;
         
+        // Render as cross-section (solid yellow) if:
+        // 1. We're close to the clipping plane AND it's a back-face (exposed internal geometry)
+        // 2. OR the surface is facing the same direction as the clipping plane normal
+        bool isCrossSection = false;
+        
+        // Method 1: Back-face near clipping plane
+        if (isBackFace && minDistToPlane < 2.0) {
+          isCrossSection = true;
+        }
+        
+        // Method 2: Surface aligned with clipping plane (exposed cut face)
+        if (normalDotPlane > 0.3 && minDistToPlane < 1.5) {
+          isCrossSection = true;
+        }
+        
+        // Method 3: Very close to plane - always show as section
+        if (minDistToPlane < 0.2) {
+          isCrossSection = true;
+        }
+        
         if (isCrossSection) {
-          // Render solid yellow cross-section
+          // Render solid yellow cross-section - FULLY FILLED
           finalColor = sectionColor;
-          finalOpacity = 1.0; // Fully opaque solid fill
+          finalOpacity = 1.0;
         } else {
           // Normal shape rendering with emissive glow
           finalColor = baseColor + emissiveColor * emissiveIntensity;
@@ -124,7 +125,7 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
       }
     `,
     transparent: true,
-    side: THREE.DoubleSide,
+    side: THREE.DoubleSide,  // Important: render both sides to see internal faces
     depthWrite: false,  
     depthTest: false,   
     toneMapped: false
