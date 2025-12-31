@@ -309,7 +309,7 @@ export default function App() {
           minZoom={5}
           maxZoom={10}
           minPolarAngle={0.05}
-          maxPolarAngle={Math.PI / 10} 
+          maxPolarAngle={Math.PI / 6} 
           target={[0, 0, 0]}
           enableDamping={true}
           dampingFactor={0.05}

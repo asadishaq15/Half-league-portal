@@ -41,7 +41,7 @@ function Overlay() {
         </div>
         <div className="info-line">
           <span className="label">PORTAL</span>
-          <span className="value magenta">NY ⟷ TK</span>
+          <span className="value magenta">LA ⟷ TK</span>
         </div>
       </div>
       

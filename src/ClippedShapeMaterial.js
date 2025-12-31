@@ -1,4 +1,8 @@
 import * as THREE from 'three'
+
+// Kawasaki green color for cross-sections
+const SECTION_COLOR = new THREE.Color('#6BBF3B')
+
 export function createClippedShapeMaterial(baseColor, clippingPlanes) {
   const planeVectors = []
   for (let i = 0; i < clippingPlanes.length; i++) {
@@ -14,18 +18,23 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
   return new THREE.ShaderMaterial({
     uniforms: {
       baseColor: { value: new THREE.Color(baseColor) },
-      emissiveColor: { value: new THREE.Color(baseColor) },
-      emissiveIntensity: { value: 0.6 },
-      sectionColor: { value: new THREE.Color('#ffff00') }, // Bright yellow
+      sectionColor: { value: SECTION_COLOR },
       opacity: { value: 0.95 },
-      clippingPlanes: { value: planeVectors }
+      clippingPlanes: { value: planeVectors },
+      lightPosition: { value: new THREE.Vector3(50, 100, 50) },
+      ambientStrength: { value: 0.35 },
+      diffuseStrength: { value: 0.65 },
+      specularStrength: { value: 0.4 },
+      shininess: { value: 24.0 }
     },
     vertexShader: `
       varying vec3 vWorldPosition;
       varying vec3 vNormal;
       varying vec3 vViewPosition;
+      varying vec3 vLocalPosition;
       
       void main() {
+        vLocalPosition = position;
         vec4 worldPosition = modelMatrix * vec4(position, 1.0);
         vWorldPosition = worldPosition.xyz;
         vNormal = normalize(normalMatrix * normal);
@@ -38,75 +47,94 @@ export function createClippedShapeMaterial(baseColor, clippingPlanes) {
     `,
     fragmentShader: `
       uniform vec3 baseColor;
-      uniform vec3 emissiveColor;
-      uniform float emissiveIntensity;
       uniform vec3 sectionColor;
       uniform float opacity;
       uniform vec4 clippingPlanes[6];
+      uniform vec3 lightPosition;
+      uniform float ambientStrength;
+      uniform float diffuseStrength;
+      uniform float specularStrength;
+      uniform float shininess;
       
       varying vec3 vWorldPosition;
       varying vec3 vNormal;
       varying vec3 vViewPosition;
+      varying vec3 vLocalPosition;
       
       void main() {
-        // Manual clipping test against all 6 planes
+        // Find minimum distance to any clipping plane
+        float minDist = 1000.0;
+        int closestPlane = 0;
+        
         for (int i = 0; i < 6; i++) {
           vec3 planeNormal = clippingPlanes[i].xyz;
           float planeConstant = clippingPlanes[i].w;
-          float distance = dot(vWorldPosition, planeNormal) + planeConstant;
+          float signedDist = dot(vWorldPosition, planeNormal) + planeConstant;
           
-          // Hard clip - discard fragments outside the box
-          if (distance > 0.0) {
+          // Discard if outside clipping box
+          if (signedDist > 0.0) {
             discard;
           }
-        }
-        
-        // Check if we're near ANY clipping plane (cross-section rendering)
-        float minDistToPlane = 1000.0;
-        vec3 closestPlaneNormal = vec3(0.0);
-        int closestPlaneIndex = -1;
-        
-        for (int i = 0; i < 6; i++) {
-          vec3 planeNormal = clippingPlanes[i].xyz;
-          float planeConstant = clippingPlanes[i].w;
-          float distance = abs(dot(vWorldPosition, planeNormal) + planeConstant);
           
-          if (distance < minDistToPlane) {
-            minDistToPlane = distance;
-            closestPlaneNormal = planeNormal;
-            closestPlaneIndex = i;
+          float dist = -signedDist;
+          if (dist < minDist) {
+            minDist = dist;
+            closestPlane = i;
           }
         }
         
-        // Threshold for cross-section (in world units)
-        // Smaller value creates thinner section lines
-        float threshold = 0.1;
+        // Check if this is a back-face (we're looking at the inside)
+        vec3 viewDir = normalize(vViewPosition);
+        vec3 normal = normalize(vNormal);
+        bool isBackFace = dot(normal, viewDir) < 0.0;
         
         vec3 finalColor;
         float finalOpacity = opacity;
         
-        // Only consider top face (index 2) for yellow cross-section
-        // This makes yellow sections only appear at the top of the cage
-        if (minDistToPlane < threshold && closestPlaneIndex == 2) {
-          // We're at a cross-section! Render solid yellow
+        // Show section color only at the actual cut (very close to clipping plane)
+        // This creates a filled cross-section effect
+        if (minDist < 0.8 && isBackFace) {
+          // Solid kawasaki green at the cut surface
           finalColor = sectionColor;
-          finalOpacity = 1.0; // Fully opaque cross-section
+          finalOpacity = 1.0;
+        } else if (minDist < 0.3) {
+          // Very edge of the cut - always green
+          finalColor = sectionColor;
+          finalOpacity = 1.0;
+        } else if (isBackFace) {
+          // Back face further from cut - darker base color
+          finalColor = baseColor * 0.4;
+          finalOpacity = 0.9;
         } else {
-          // Normal shape rendering with emissive glow
-          finalColor = baseColor + emissiveColor * emissiveIntensity;
+          // Front face - full plastic shading
+          vec3 lightDir = normalize(lightPosition - vWorldPosition);
           
-          // Hide middle edge line by increasing opacity when far from all planes
-          // This creates a more solid look without visible internal edges
-          if (minDistToPlane > 1.0) {
-            finalOpacity = min(1.0, opacity + 0.05);
-          }
+          // Ambient
+          vec3 ambient = ambientStrength * baseColor;
+          
+          // Diffuse
+          float diff = max(dot(normal, lightDir), 0.0);
+          vec3 diffuse = diffuseStrength * diff * baseColor;
+          
+          // Specular
+          vec3 halfwayDir = normalize(lightDir + viewDir);
+          float spec = pow(max(dot(normal, halfwayDir), 0.0), shininess);
+          vec3 specular = specularStrength * spec * vec3(1.0);
+          
+          // Rim light
+          float rim = 1.0 - max(dot(viewDir, normal), 0.0);
+          rim = smoothstep(0.5, 1.0, rim);
+          vec3 rimLight = rim * 0.2 * baseColor;
+          
+          finalColor = ambient + diffuse + specular + rimLight;
+          finalColor += baseColor * 0.1; // Slight emissive
         }
         
         gl_FragColor = vec4(finalColor, finalOpacity);
       }
     `,
     transparent: true,
-    side: THREE.DoubleSide,
+    side: THREE.DoubleSide, // Render both sides
     depthWrite: false,  
     depthTest: false,   
     toneMapped: false
