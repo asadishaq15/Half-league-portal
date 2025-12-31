@@ -2,6 +2,7 @@ import { useMemo, useRef, useEffect, useState, useCallback } from 'react'
 import { useGLTF, Edges } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { applyMaterialToModel, applyGradientMaterial, MATERIALS } from './Materials'
+import { createFrontFaceMaterial, createBackFaceMaterial, createCapPlaneMaterial } from './ClippedShapeMaterial'
 import * as THREE from 'three'
 
 // Performance: Skip frames for non-critical animations
@@ -185,7 +186,85 @@ function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = 
   );
 }
 
-
+// Clipped shape with stencil-based cap filling
+function ClippedShapeWithCap({ url, baseColor, position, rotation, scale }) {
+  const { scene } = useGLTF(url)
+  const groupRef = useRef()
+  
+  // Create materials
+  const frontMaterial = useMemo(() => createFrontFaceMaterial(baseColor, clippingPlanes), [baseColor])
+  const backMaterial = useMemo(() => createBackFaceMaterial(clippingPlanes), [])
+  const capMaterial = useMemo(() => createCapPlaneMaterial(), [])
+  
+  // Clone scene for front faces
+  const frontScene = useMemo(() => {
+    const cloned = scene.clone()
+    cloned.traverse((child) => {
+      if (child.isMesh) {
+        child.material = frontMaterial
+        child.renderOrder = 1
+      }
+    })
+    return cloned
+  }, [scene, frontMaterial])
+  
+  // Clone scene for back faces (stencil only)
+  const backScene = useMemo(() => {
+    const cloned = scene.clone()
+    cloned.traverse((child) => {
+      if (child.isMesh) {
+        child.material = backMaterial
+        child.renderOrder = 0
+      }
+    })
+    return cloned
+  }, [scene, backMaterial])
+  
+  // Create cap planes for each clipping boundary
+  const capPlanes = useMemo(() => {
+    const planes = []
+    const size = 200 // Large enough to cover shapes
+    
+    // Create a plane for each clipping face
+    const planeConfigs = [
+      { pos: [boxMinX, (boxMinY + boxMaxY) / 2, 0], rot: [0, Math.PI / 2, 0] },  // Left
+      { pos: [boxMaxX, (boxMinY + boxMaxY) / 2, 0], rot: [0, -Math.PI / 2, 0] }, // Right
+      { pos: [0, boxMinY, 0], rot: [Math.PI / 2, 0, 0] },                         // Bottom
+      { pos: [0, boxMaxY, 0], rot: [-Math.PI / 2, 0, 0] },                        // Top
+      { pos: [0, (boxMinY + boxMaxY) / 2, boxMinZ], rot: [0, 0, 0] },            // Back
+      { pos: [0, (boxMinY + boxMaxY) / 2, boxMaxZ], rot: [0, Math.PI, 0] },      // Front
+    ]
+    
+    planeConfigs.forEach((config, i) => {
+      const geom = new THREE.PlaneGeometry(size, size)
+      planes.push({ geometry: geom, position: config.pos, rotation: config.rot })
+    })
+    
+    return planes
+  }, [])
+  
+  return (
+    <group ref={groupRef} position={position} rotation={rotation} scale={scale}>
+      {/* Pass 1: Back faces - decrement stencil */}
+      <primitive object={backScene} />
+      
+      {/* Pass 2: Front faces - increment stencil, render shape */}
+      <primitive object={frontScene} />
+      
+      {/* Pass 3: Cap planes - render only where stencil != 0 */}
+      {capPlanes.map((plane, i) => (
+        <mesh 
+          key={i} 
+          geometry={plane.geometry} 
+          material={capMaterial}
+          position={plane.position}
+          rotation={plane.rotation}
+          renderOrder={2}
+        />
+      ))}
+    </group>
+  )
+}
 
 // Particle system for atmospheric effects - OPTIMIZED
 function Particles() {
@@ -341,25 +420,21 @@ export default function Scene({ gameState }) {
 
     
       
-      {/* Game shapes remain the same */}
+      {/* Game shapes with stencil-based cross-section capping */}
       {gameState && gameState.placedShapes && gameState.placedShapes.map((shape) => {
   const shapeUrl = shape.team === 1 
     ? `/TEAM-A_TEAM-A-SHAPE-${(shape.shapeIndex % 12) + 1}.gltf`
     : `/TEAM-B_TEAM-B-SHAPE-${(shape.shapeIndex % 12) + 1}.gltf`
+  const shapeColor = shape.team === 1 ? '#4488ff' : '#00ddff'
   
   return (
     <AnimatedShape key={shape.id} shape={shape}>
-      <Model
+      <ClippedShapeWithCap
         url={shapeUrl}
-        materialType={shape.team === 1 ? 'teamA' : 'teamB'}
+        baseColor={shapeColor}
         position={[0, 0, 0]}
         rotation={shape.rotation}
         scale={shape.scale}
-        renderOrder={10000} // Increased to highest possible
-        showOutline={false}
-        useClipping={true}
-        castShadow
-        receiveShadow
       />
     </AnimatedShape>
   )
