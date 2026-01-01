@@ -248,21 +248,12 @@ export function applyGradientMaterial(object) {
         blending: THREE.AdditiveBlending,
         toneMapped: false,
         uniforms: {
-<<<<<<< HEAD
           colorBottom: { value: new THREE.Color('#4488ff') }, // Bright blue
           colorMid: { value: new THREE.Color('#2266ff') },    // Intense blue
           colorTop: { value: new THREE.Color('#001a50') },    // Dark blue
           opacityBottom: { value: 0.6 },                     // Further reduced from 0.7 to 0.6
           opacityTop: { value: 0.04 },                       // Further reduced from 0.05 to 0.04
           emissiveIntensity: { value: 1.35 },                // Slightly reduced from 1.4 to 1.35
-=======
-          colorBottom: { value: new THREE.Color('#ff3a3a') },
-          colorMid: { value: new THREE.Color('#ff1a1a') },
-          colorTop: { value: new THREE.Color('#500000') },
-          opacityBottom: { value: 0.6 },
-          opacityTop: { value: 0.04 },
-          emissiveIntensity: { value: 1.35 },
->>>>>>> 604873f (fix shapes container height)
           time: { value: 0 }
         },
         vertexShader: `
