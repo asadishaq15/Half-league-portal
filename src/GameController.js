@@ -21,9 +21,8 @@ export function useGameController() {
   
   const checkCollision = useCallback((position, scale = 1.0) => {
     const padding = 0.5
-    const shapeRadius = 2.0 * scale // Approximate shape size
+    const shapeRadius = 2.0 * scale
     
-    // Create bounding box for new shape
     const newBox = new THREE.Box3(
       new THREE.Vector3(
         position.x - shapeRadius - padding,
@@ -37,17 +36,15 @@ export function useGameController() {
       )
     )
     
-    // Check boundary collision (aligned with CITY_GAME)
     const boundaryBox = new THREE.Box3(
       new THREE.Vector3(-boundaryWidth/2, gameBoxY, -boundaryDepth/2),
       new THREE.Vector3(boundaryWidth/2, gameBoxY + boundaryHeight, boundaryDepth/2)
     )
     
     if (!boundaryBox.containsBox(newBox)) {
-      return true // Collision with boundary
+      return true
     }
     
-    // Check collision with existing shapes
     for (let shape of placedShapesRef.current) {
       const existingBox = new THREE.Box3(
         new THREE.Vector3(
@@ -63,19 +60,17 @@ export function useGameController() {
       )
       
       if (newBox.intersectsBox(existingBox)) {
-        return true // Collision with existing shape
+        return true
       }
     }
     
-    return false // No collision
+    return false
   }, [])
   
-  // Find a valid random position for a new shape
   const findValidPosition = useCallback((team, maxAttempts = 100) => {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      // Random position within CITY_GAME box
       const x = (Math.random() - 0.5) * (boundaryWidth - 8)
-      const y = gameBoxY + 2 + Math.random() * (boundaryHeight - 4) // Within CITY_GAME height
+      const y = gameBoxY + 2 + Math.random() * (boundaryHeight - 4)
       const z = (Math.random() - 0.5) * (boundaryDepth - 8)
       
       const position = new THREE.Vector3(x, y, z)
@@ -85,19 +80,18 @@ export function useGameController() {
       }
     }
     
-    return null // Could not find valid position
+    return null
   }, [checkCollision])
   
-  // Calculate area coverage on cube faces
   const calculateProjections = useCallback(() => {
     const resolution = 40
     const faces = [
-      { axis: 'x', value: boundaryWidth/2 },          // Right
-      { axis: 'x', value: -boundaryWidth/2 },         // Left
-      { axis: 'y', value: gameBoxY + boundaryHeight }, // Top
-      { axis: 'y', value: gameBoxY },                  // Bottom
-      { axis: 'z', value: boundaryDepth/2 },           // Front
-      { axis: 'z', value: -boundaryDepth/2 }           // Back
+      { axis: 'x', value: boundaryWidth/2 },
+      { axis: 'x', value: -boundaryWidth/2 },
+      { axis: 'y', value: gameBoxY + boundaryHeight },
+      { axis: 'y', value: gameBoxY },
+      { axis: 'z', value: boundaryDepth/2 },
+      { axis: 'z', value: -boundaryDepth/2 }
     ]
     
     let team1Area = 0
@@ -122,7 +116,6 @@ export function useGameController() {
             point = new THREE.Vector3(uScaled, vScaled + centerY, face.value)
           }
           
-          // Find closest shape to this point
           let minDistance = Infinity
           let closestTeam = 0
           
@@ -135,7 +128,6 @@ export function useGameController() {
             }
           }
           
-          // If close enough to a shape, count it
           if (minDistance < boundaryHeight * 0.3) {
             if (closestTeam === 1) team1Area++
             else if (closestTeam === 2) team2Area++
@@ -153,7 +145,6 @@ export function useGameController() {
     }
   }, [])
   
-  // Place a shape for the current team
   const placeShape = useCallback((shapeIndex) => {
     if (gameState.gameOver) {
       console.log('Game over')
@@ -166,15 +157,13 @@ export function useGameController() {
       return false
     }
     
-    // Find valid position
     const position = findValidPosition(gameState.currentTeam)
     if (!position) {
       console.log('Could not find valid position')
       return false
     }
     
-    // Create shape data with animation info
-    const entryX = gameState.currentTeam === 1 ? -40 : 40 // Entry from sides
+    const entryX = gameState.currentTeam === 1 ? -40 : 40
     const newShape = {
       id: `${gameState.currentTeam}-${Date.now()}`,
       team: gameState.currentTeam,
@@ -187,20 +176,15 @@ export function useGameController() {
       entryPosition: [entryX, position[1], position[2]]
     }
     
-    // Add to placed shapes
     placedShapesRef.current.push(newShape)
     
-    // Update game state
     const newMoves = gameState.currentTeam === 1 
       ? { team1Moves: gameState.team1Moves - 1 }
       : { team2Moves: gameState.team2Moves - 1 }
     
     const nextTeam = gameState.currentTeam === 1 ? 2 : 1
-    
-    // Calculate new scores
     const projections = calculateProjections()
     
-    // Check if game is over
     const team1MovesLeft = gameState.currentTeam === 1 ? newMoves.team1Moves : gameState.team1Moves
     const team2MovesLeft = gameState.currentTeam === 2 ? newMoves.team2Moves : gameState.team2Moves
     const isGameOver = team1MovesLeft === 0 && team2MovesLeft === 0
@@ -218,7 +202,6 @@ export function useGameController() {
     return true
   }, [gameState, findValidPosition, calculateProjections])
   
-  // Reset the game
   const resetGame = useCallback(() => {
     placedShapesRef.current = []
     setGameState({
@@ -232,7 +215,6 @@ export function useGameController() {
     })
   }, [])
   
-  // Skip turn
   const skipTurn = useCallback(() => {
     if (gameState.gameOver) return
     
@@ -251,9 +233,7 @@ export function useGameController() {
   }
 }
 
-// Game state display component
 export function GameUI({ gameState, placeShape, resetGame, skipTurn, onPOVClick, currentView }) {
-  // Handle POV button click with tracking
   const handlePOVClick = (povKey) => {
     onPOVClick(povKey);
   };
@@ -293,7 +273,6 @@ export function GameUI({ gameState, placeShape, resetGame, skipTurn, onPOVClick,
               </button>
             )}
             
-            {/* Add direct POV switch buttons */}
             {currentView === 'newYork' && (
               <button
                 className="pov-button tokyo switch-pov"
@@ -326,7 +305,6 @@ export function GameUI({ gameState, placeShape, resetGame, skipTurn, onPOVClick,
         </div>
       </div>
       
-      {/* Show camera view controls only when in default view */}
       {currentView === 'reset' && (
         <div className="pov-buttons">
           <h4>CAMERA VIEWS</h4>
@@ -351,6 +329,7 @@ export function GameUI({ gameState, placeShape, resetGame, skipTurn, onPOVClick,
     </>
   )
 }
+
 export function HotspotsOverlay({ onPOVClick }) {
   const [activeView, setActiveView] = useState('default');
 
@@ -406,20 +385,17 @@ export function HotspotsOverlay({ onPOVClick }) {
   );
 }
 
-// 3D-positioned hotspots used inside <Canvas />
 export function Hotspots({ onPOVClick, currentView }) {
   const handleSpotClick = (povKey) => {
     onPOVClick(povKey);
   };
 
-  // Don't render hotspots when in a POV view
   const shouldShowHotspots = currentView === 'reset';
 
   if (!shouldShowHotspots) return null;
 
   return (
     <>
-      {/* New York Hotspot */}
       <mesh position={[-65, 20, 0]}>
         <sphereGeometry args={[0.6, 24, 24]} />
         <meshBasicMaterial visible={false} />

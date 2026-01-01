@@ -34,16 +34,13 @@ function AnimatedShape({ shape, ...props }) {
     const progress = Math.min(elapsed / animationDuration, 1)
     
     if (progress < 1) {
-      // Eased animation from entry to final position
-      const easeProgress = 1 - Math.pow(1 - progress, 3) // Ease out cubic
+      const easeProgress = 1 - Math.pow(1 - progress, 3)
       
       const newX = shape.entryPosition[0] + (shape.position[0] - shape.entryPosition[0]) * easeProgress
       const newY = shape.entryPosition[1] + (shape.position[1] - shape.entryPosition[1]) * easeProgress
       const newZ = shape.entryPosition[2] + (shape.position[2] - shape.entryPosition[2]) * easeProgress
       
       meshRef.current.position.set(newX, newY, newZ)
-      
-      // Add rotation during entry
       meshRef.current.rotation.x += 0.02
       meshRef.current.rotation.y += 0.02
     } else {
@@ -71,19 +68,16 @@ const boxMaxY = 72.0    // Top face (raised to match cage top)
 const boxMinZ = -11.5   // Back face
 const boxMaxZ = 11.5    // Front face
 
-// Clipping planes: normal · point + constant = 0
-// Plane clips where: normal · point + constant > 0 (outside/clipped)
-// Normal points OUTWARD (away from visible region) for proper clipping
+// Clipping planes: normal points outward, clips where normal · point + constant > 0
 const clippingPlanes = [
-  new THREE.Plane(new THREE.Vector3(-1, 0, 0), boxMinX),    // Left face at X=-20 (clips X < -20)
-  new THREE.Plane(new THREE.Vector3(1, 0, 0), -boxMaxX),    // Right face at X=20 (clips X > 20)
-  new THREE.Plane(new THREE.Vector3(0, -1, 0), boxMinY),    // Bottom face at Y=35 (clips Y < 35)
-  new THREE.Plane(new THREE.Vector3(0, 1, 0), -boxMaxY),    // Top face at Y=59 (clips Y > 59)
-  new THREE.Plane(new THREE.Vector3(0, 0, -1), boxMinZ),    // Back face at Z=-12.5 (clips Z < -12.5)
-  new THREE.Plane(new THREE.Vector3(0, 0, 1), -boxMaxZ),    // Front face at Z=12.5 (clips Z > 12.5)
+  new THREE.Plane(new THREE.Vector3(-1, 0, 0), boxMinX),
+  new THREE.Plane(new THREE.Vector3(1, 0, 0), -boxMaxX),
+  new THREE.Plane(new THREE.Vector3(0, -1, 0), boxMinY),
+  new THREE.Plane(new THREE.Vector3(0, 1, 0), -boxMaxY),
+  new THREE.Plane(new THREE.Vector3(0, 0, -1), boxMinZ),
+  new THREE.Plane(new THREE.Vector3(0, 0, 1), -boxMaxZ),
 ]
 
-// Component to load a single GLTF model with custom material
 function applyMicroJitterToGeometry(geometry) {
   if (!geometry) return;
   
@@ -145,7 +139,6 @@ function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = 
         if (child.isMesh) {
           child.renderOrder = renderOrder;
           
-          // Add outline if requested (optimized - only once)
           if (showOutline && !child.userData.hasOutline) {
             const edges = new THREE.EdgesGeometry(child.geometry, 45); // Higher threshold = fewer edge lines
             const lineMaterial = new THREE.LineBasicMaterial({ 
@@ -243,11 +236,9 @@ function updateGradientTime(object, time) {
 }
 
 export default function Scene({ gameState }) {
-  // Increase vertical offset to prevent z-fighting
-  const liftAmount = 1.2; 
+  const liftAmount = 1.2
   
-  // Create incremental offsets for each layer
-  const buildingOffset = liftAmount + 0.05;
+  const buildingOffset = liftAmount + 0.05
   const stadiumOffset = buildingOffset + 0.15;
   const virtualBuildingOffset = stadiumOffset + 0.15;
   const proximityOffset = virtualBuildingOffset + 0.15;
@@ -261,15 +252,11 @@ export default function Scene({ gameState }) {
       {/* Atmospheric particles */}
       <Particles />
       
-      {/* New York side - Ground layer (NOT raised) - Render first */}
       <Model url="/CITY_NY.gltf" materialType="newYork" renderOrder={0} castShadow receiveShadow />
       <Model url="/CITY_NY-G.gltf" materialType="newYork" renderOrder={0} castShadow receiveShadow />
-      
-      {/* Tokyo side - Ground layer (NOT raised) - Render first */}
       <Model url="/CITY_TK.gltf" materialType="tokyo" renderOrder={0} castShadow receiveShadow />
       <Model url="/CITY_T-G.gltf" materialType="tokyo" renderOrder={0} castShadow receiveShadow />
       
-      {/* City Models - Increased vertical spacing and renderOrder */}
       <Model 
         url="/CITY_BUILDING.gltf" 
         materialType="newYork" 
@@ -281,7 +268,6 @@ export default function Scene({ gameState }) {
         receiveShadow 
       />
       
-      {/* Stadium Models - Increased vertical spacing and renderOrder */}
       <Model 
         url="/CITY_STADIUM.gltf" 
         materialType="stadium" 
@@ -299,7 +285,6 @@ export default function Scene({ gameState }) {
         receiveShadow 
       />
       
-      {/* Virtual building - Increased vertical spacing and renderOrder */}
       <Model 
         url="/CITY_BUILDING-VIRTUAL.gltf" 
         materialType="newYork" 
@@ -311,7 +296,6 @@ export default function Scene({ gameState }) {
         receiveShadow 
       />
       
-      {/* Proximity buildings - Increased vertical spacing and renderOrder */}
       <Model 
         url="/CITY_PROX.gltf" 
         materialType="proximity" 
@@ -327,21 +311,26 @@ export default function Scene({ gameState }) {
       
 
       <Model 
-  url="/CITY_HIDE.gltf" 
-  useGradient={true} 
-  position={[0, hideOffset - 1.0, 0]} // Lowered the position to be below building tops
-  scale={[1.2, 0.5, 1.2]}            // Keeping the reduced height
-  renderOrder={-10}                  // Significantly lower render order to ensure it renders behind everything
-  castShadow={false}       
-  receiveShadow={false}
-/>
+        url="/CITY_HIDE.gltf" 
+        useGradient={true} 
+        position={[0, hideOffset - 1.0, 0]}
+        scale={[1.2, 0.5, 1.2]}
+        renderOrder={-10}
+        castShadow={false}       
+        receiveShadow={false}
+      />
       
-      {/* Game glass and roof - Increased vertical spacing and kept high renderOrder */}
-           <Model url="/CITY_GAME.glb" materialType="gameGlass" position={[0, liftAmount + 0.2, 0]} renderOrder={9999} showOutline={true} outlineColor="#ffffff" castShadow receiveShadow />
-
-    
+      <Model 
+        url="/CITY_GAME.glb" 
+        materialType="gameGlass" 
+        position={[0, liftAmount + 0.2, 0]} 
+        renderOrder={9999} 
+        showOutline={true} 
+        outlineColor="#ffffff" 
+        castShadow 
+        receiveShadow 
+      />
       
-      {/* Game shapes remain the same */}
       {gameState && gameState.placedShapes && gameState.placedShapes.map((shape) => {
   const shapeUrl = shape.team === 1 
     ? `/TEAM-A_TEAM-A-SHAPE-${(shape.shapeIndex % 12) + 1}.gltf`
@@ -355,7 +344,7 @@ export default function Scene({ gameState }) {
         position={[0, 0, 0]}
         rotation={shape.rotation}
         scale={shape.scale}
-        renderOrder={10000} // Increased to highest possible
+        renderOrder={10000}
         showOutline={false}
         useClipping={true}
         castShadow
@@ -368,7 +357,6 @@ export default function Scene({ gameState }) {
   )
 }
 
-// Preload all models for better performance
 useGLTF.preload('/CITY_BUILDING.gltf')
 useGLTF.preload('/CITY_BUILDING-VIRTUAL.gltf')
 useGLTF.preload('/CITY_DRONES-SIMPLE.gltf')
