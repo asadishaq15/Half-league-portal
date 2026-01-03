@@ -2,6 +2,7 @@ import { useMemo, useRef, useEffect, useState, useCallback } from 'react'
 import { useGLTF, Edges } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { applyMaterialToModel, applyGradientMaterial, MATERIALS } from './Materials'
+import { createIntersectionSurfaces, mergeModelMeshes, computePlaneIntersection, createSurfaceFromLoop, mergeAndCloseGeometries } from './MeshProcessing'
 import * as THREE from 'three'
 
 // Performance: Skip frames for non-critical animations
@@ -98,6 +99,8 @@ function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = 
   const { scene } = useGLTF(url);
   const meshRef = useRef();
   const frameCount = useRef(0);
+  const intersectionMeshesRef = useRef([]);
+  const groupRef = useRef();
   
   // PERFORMANCE FIX: Memoize cloned scene - only clone once per url
   const clonedScene = useMemo(() => {
@@ -158,6 +161,95 @@ function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = 
     }
   }, [clonedScene, renderOrder, showOutline, outlineColor]);
   
+  // Function to compute and create intersection surfaces
+  const updateIntersectionSurfaces = useCallback(() => {
+    if (!useClipping || !clonedScene || !meshRef.current || !groupRef.current) return;
+    
+    // Clear previous intersection meshes
+    intersectionMeshesRef.current.forEach(mesh => {
+      groupRef.current.remove(mesh);
+      if (mesh.geometry) mesh.geometry.dispose();
+      if (mesh.material) mesh.material.dispose();
+    });
+    intersectionMeshesRef.current = [];
+    
+    // Update world matrices to get correct positions
+    meshRef.current.updateMatrixWorld(true);
+    
+    // Collect all meshes with their world transforms
+    const meshesWithTransforms = [];
+    meshRef.current.traverse((child) => {
+      if (child.isMesh && child.geometry) {
+        meshesWithTransforms.push({
+          geometry: child.geometry,
+          matrixWorld: child.matrixWorld.clone()
+        });
+      }
+    });
+    
+    if (meshesWithTransforms.length === 0) return;
+    
+    // Merge geometries in world space
+    const geometries = meshesWithTransforms.map(({ geometry, matrixWorld }) => {
+      const geo = geometry.clone();
+      geo.applyMatrix4(matrixWorld);
+      return geo;
+    });
+    
+    // Merge all geometries into a single closed mesh
+    // This function handles merging, removing duplicate vertices, and ensuring the mesh is closed/watertight
+    const mergedGeometry = mergeAndCloseGeometries(geometries);
+    
+    if (!mergedGeometry) {
+      console.warn('Failed to merge geometries');
+      return;
+    }
+    
+        // Compute intersections with each clipping plane
+        const sectionColor = 0x6BBF3B; // Kawasaki green
+        clippingPlanes.forEach((plane) => {
+          // Pass clippingPlanes to filter intersection points to only those inside the box
+          const loops = computePlaneIntersection(mergedGeometry, plane, clippingPlanes);
+          
+          loops.forEach((loop) => {
+            // Pass clippingPlanes to the surface creation so the material clips the surface
+            const surfaceMesh = createSurfaceFromLoop(loop, plane, sectionColor, clippingPlanes);
+            if (surfaceMesh) {
+              surfaceMesh.renderOrder = renderOrder + 10001; // Above the shape
+              groupRef.current.add(surfaceMesh);
+              intersectionMeshesRef.current.push(surfaceMesh);
+            }
+          });
+        });
+  }, [clonedScene, useClipping, renderOrder]);
+  
+  // Create intersection surfaces when clipping is enabled
+  useEffect(() => {
+    if (!useClipping) return;
+    
+    // Use requestAnimationFrame to ensure scene is positioned
+    let rafId = null;
+    let timeoutId = setTimeout(() => {
+      rafId = requestAnimationFrame(() => {
+        updateIntersectionSurfaces();
+      });
+    }, 100); // Small delay to ensure positioning
+    
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      if (rafId) cancelAnimationFrame(rafId);
+      intersectionMeshesRef.current.forEach(mesh => {
+        if (groupRef.current) {
+          groupRef.current.remove(mesh);
+        }
+        if (mesh.geometry) mesh.geometry.dispose();
+        if (mesh.material) mesh.material.dispose();
+      });
+      intersectionMeshesRef.current = [];
+    };
+  }, [useClipping, updateIntersectionSurfaces, props.position, props.rotation, props.scale]);
+  
+  
   // PERFORMANCE: Skip frames for gradient updates
   useFrame((state) => {
     if (!meshRef.current || !useGradient) return;
@@ -169,12 +261,14 @@ function Model({ url, materialType, useGradient, renderOrder = 0, showOutline = 
   });
   
   return (
-    <primitive 
-      ref={meshRef}
-      object={clonedScene}
-      frustumCulled={true}
-      {...props}
-    />
+    <group ref={groupRef}>
+      <primitive 
+        ref={meshRef}
+        object={clonedScene}
+        frustumCulled={true}
+        {...props}
+      />
+    </group>
   );
 }
 
